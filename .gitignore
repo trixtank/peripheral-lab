@@ -6,3 +6,7 @@ server-err.log
 feedback.txt
 .next
 next-env.d.ts
+feedback.jsonl
+coverage
+test-results
+playwright-report

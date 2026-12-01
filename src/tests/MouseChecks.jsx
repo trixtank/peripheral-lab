@@ -9,7 +9,16 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Play, RotateCcw } from "lucide-react";
-import { TestPage, testPageProps } from "../components/TestPage.jsx";
+import { TestPage, nextKey, testPageProps } from "../components/TestPage.jsx";
+import {
+  dpiFromCounts,
+  driftLevel,
+  hzFromInterval,
+  isScrollSkip,
+  isTooFast,
+  medianInterval,
+  nearestPollingRate,
+} from "../lib/detectors.js";
 
 const preventDefault = (event) => event.preventDefault();
 
@@ -26,7 +35,9 @@ async function lockPointer(element, isRaw) {
   if (isRaw) {
     try {
       const pending = element.requestPointerLock({ unadjustedMovement: true });
-      if (pending?.then) await pending;
+      // Browsers that ignore the option return nothing, so raw input cannot be confirmed.
+      if (!pending?.then) return false;
+      await pending;
       return true;
     } catch {
       // Raw input unsupported here; fall back to a normal lock below.
@@ -56,14 +67,14 @@ export function DoubleClickTest({ t }) {
     const previous = lastDownRef.current[button];
     lastDownRef.current = { ...lastDownRef.current, [button]: timeStamp };
     const interval = previous === undefined ? null : timeStamp - previous;
-    const isFault = interval !== null && interval < threshold;
+    const isFault = isTooFast(interval, threshold);
     setStats((current) => {
       const entry = current[button] || { clicks: 0, faults: 0 };
       return { ...current, [button]: { clicks: entry.clicks + 1, faults: entry.faults + (isFault ? 1 : 0) } };
     });
     if (interval !== null) {
       setRecent((current) =>
-        [{ id: `${timeStamp}-${button}`, interval: Math.round(interval), isFault }, ...current].slice(0, RECENT_LIMIT),
+        [{ id: nextKey(), interval: Math.round(interval), isFault }, ...current].slice(0, RECENT_LIMIT),
       );
     }
   };
@@ -157,14 +168,10 @@ export function ScrollTest({ t }) {
       event.preventDefault();
       if (event.deltaY === 0) return;
       const direction = event.deltaY < 0 ? "up" : "down";
-      const [last, beforeLast] = historyRef.current;
-      const isSkip = Boolean(
-        last && beforeLast && last.direction === beforeLast.direction && last.direction !== direction &&
-          event.timeStamp - last.time < SKIP_WINDOW_MS,
-      );
-      historyRef.current = [{ direction, time: event.timeStamp }, last].filter(Boolean);
+      const isSkip = isScrollSkip(direction, event.timeStamp, historyRef.current, SKIP_WINDOW_MS);
+      historyRef.current = [{ direction, time: event.timeStamp }, historyRef.current[0]].filter(Boolean);
       setCounts((current) => ({ ...current, [direction]: current[direction] + 1, skips: current.skips + (isSkip ? 1 : 0) }));
-      setSteps((current) => [...current, { id: `${event.timeStamp}`, direction, isSkip }].slice(-STRIP_LIMIT));
+      setSteps((current) => [...current, { id: nextKey(), direction, isSkip }].slice(-STRIP_LIMIT));
     };
     pad.addEventListener("wheel", onWheel, { passive: false });
     return () => pad.removeEventListener("wheel", onWheel);
@@ -220,10 +227,15 @@ export function ScrollTest({ t }) {
 const DRIFT_MS = 10_000;
 const MINOR_DRIFT_COUNTS = 3;
 
+const DRIFT_VERDICTS = {
+  none: { status: "success", title: "drift.passTitle", body: "drift.passBody" },
+  minor: { status: "info", title: "drift.minorTitle", body: "drift.minorBody" },
+  drift: { status: "warning", title: "drift.failTitle", body: "drift.failBody" },
+};
+
 function driftVerdict(movement, t) {
-  if (movement === 0) return { status: "success", title: t("drift.passTitle"), body: t("drift.passBody") };
-  if (movement <= MINOR_DRIFT_COUNTS) return { status: "info", title: t("drift.minorTitle"), body: t("drift.minorBody") };
-  return { status: "warning", title: t("drift.failTitle"), body: t("drift.failBody") };
+  const verdict = DRIFT_VERDICTS[driftLevel(movement, MINOR_DRIFT_COUNTS)];
+  return { status: verdict.status, title: t(verdict.title), body: t(verdict.body) };
 }
 
 export function DriftTest({ t }) {
@@ -261,10 +273,13 @@ export function DriftTest({ t }) {
       run.movement += Math.abs(event.movementX) + Math.abs(event.movementY);
       run.events += 1;
     };
+    const onLockError = () => setPhase("unsupported");
     document.addEventListener("pointerlockchange", onLockChange);
+    document.addEventListener("pointerlockerror", onLockError);
     document.addEventListener("mousemove", onMove);
     return () => {
       document.removeEventListener("pointerlockchange", onLockChange);
+      document.removeEventListener("pointerlockerror", onLockError);
       document.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(run.frame);
       run.isRunning = false;
@@ -332,6 +347,7 @@ export function DpiTest({ t }) {
   const [counts, setCounts] = useState(0);
   const [isRaw, setIsRaw] = useState(null);
   const [results, setResults] = useState([]);
+  const [hasLockFailed, setHasLockFailed] = useState(false);
   const padRef = useRef(null);
   const runRef = useRef({ isRunning: false, sumX: 0, inches: 2 });
 
@@ -345,7 +361,7 @@ export function DpiTest({ t }) {
     const onDown = () => {
       if (!run.isRunning) return;
       run.isRunning = false;
-      const dpi = Math.round(Math.abs(run.sumX) / run.inches);
+      const dpi = dpiFromCounts(run.sumX, run.inches);
       setResults((current) => [dpi, ...current].slice(0, DPI_HISTORY));
       setIsMeasuring(false);
       document.exitPointerLock();
@@ -358,16 +374,20 @@ export function DpiTest({ t }) {
     };
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mousedown", onDown);
+    const onLockError = () => setHasLockFailed(true);
     document.addEventListener("pointerlockchange", onLockChange);
+    document.addEventListener("pointerlockerror", onLockError);
     return () => {
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("pointerlockchange", onLockChange);
+      document.removeEventListener("pointerlockerror", onLockError);
     };
   }, []);
 
   const start = async () => {
     const distance = DPI_DISTANCES.find((item) => item.id === distanceId);
+    setHasLockFailed(false);
     try {
       const raw = await lockPointer(padRef.current, true);
       Object.assign(runRef.current, { isRunning: true, sumX: 0, inches: distance.inches });
@@ -376,6 +396,7 @@ export function DpiTest({ t }) {
       setIsMeasuring(true);
     } catch {
       setIsRaw(null);
+      setHasLockFailed(true);
     }
   };
 
@@ -387,6 +408,7 @@ export function DpiTest({ t }) {
       {...testPageProps("mouse-dpi-test", t)}
       status={isMeasuring ? { label: t("checks.measuring"), tone: "working" } : { label: t(latest ? "status.complete" : "status.ready"), tone: latest ? "ok" : "neutral" }}
     >
+      {hasLockFailed && <Verdict status="error" title={t("status.unavailable")} body={t("checks.notSupported")} />}
       <Card padding={6}>
         <VStack gap={5}>
           <HStack gap={4} hAlign="between" vAlign="center" wrap="wrap">
@@ -422,17 +444,6 @@ const POLL_WINDOW_MS = 500;
 const POLL_IDLE_MS = 300;
 const POLL_MIN_SAMPLES = 10;
 const POLL_REFRESH_MS = 250;
-const STANDARD_RATES = [125, 250, 500, 1000, 2000, 4000, 8000];
-
-function nearestRate(hz) {
-  if (!hz) return null;
-  return STANDARD_RATES.reduce((best, rate) => (Math.abs(Math.log(rate / hz)) < Math.abs(Math.log(best / hz)) ? rate : best));
-}
-
-function medianInterval(stamps) {
-  const gaps = stamps.slice(1).map((stamp, index) => stamp - stamps[index]).filter((gap) => gap > 0).sort((a, b) => a - b);
-  return gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0;
-}
 
 export function PollingTest({ t }) {
   const [reading, setReading] = useState({ current: 0, peak: 0 });
@@ -454,8 +465,7 @@ export function PollingTest({ t }) {
       const stamps = stampsRef.current.filter((stamp) => now - stamp < POLL_WINDOW_MS);
       stampsRef.current = stamps;
       const isIdle = !stamps.length || now - stamps[stamps.length - 1] > POLL_IDLE_MS;
-      const gap = stamps.length >= POLL_MIN_SAMPLES && !isIdle ? medianInterval(stamps) : 0;
-      const hz = gap ? Math.round(1000 / gap) : 0;
+      const hz = stamps.length >= POLL_MIN_SAMPLES && !isIdle ? hzFromInterval(medianInterval(stamps)) : 0;
       setReading((current) => ({ current: hz, peak: Math.max(current.peak, hz) }));
     }, POLL_REFRESH_MS);
     pad.addEventListener(eventName, onPointer);
@@ -465,7 +475,7 @@ export function PollingTest({ t }) {
     };
   }, []);
 
-  const likely = nearestRate(reading.peak);
+  const likely = nearestPollingRate(reading.peak);
 
   return (
     <TestPage

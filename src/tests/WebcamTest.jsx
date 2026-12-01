@@ -20,6 +20,8 @@ export function WebcamTest({ devices, refreshDevices, t }) {
   const [settings, setSettings] = useState(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  // Bumped on every start and on unmount, so a permission prompt answered late cannot revive the camera.
+  const requestRef = useRef(0);
 
   const stop = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -28,25 +30,33 @@ export function WebcamTest({ devices, refreshDevices, t }) {
   };
 
   const start = async (deviceId = selected) => {
+    const request = ++requestRef.current;
     stop();
     setStatusKey("requesting");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: deviceId ? { ...PREFERRED_VIDEO, deviceId: { exact: deviceId } } : PREFERRED_VIDEO,
       });
+      if (request !== requestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) videoRef.current.srcObject = stream;
       setSettings(stream.getVideoTracks()[0]?.getSettings() || null);
       await refreshDevices();
-      setStatusKey("live");
+      if (request === requestRef.current) setStatusKey("live");
     } catch (error) {
-      setStatusKey(accessStatusFromError(error));
+      if (request === requestRef.current) setStatusKey(accessStatusFromError(error));
     }
   };
 
   useEffect(() => {
     start();
-    return stop;
+    return () => {
+      requestRef.current += 1;
+      stop();
+    };
     // Start once on mount; device changes go through the selector handler.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

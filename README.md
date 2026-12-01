@@ -62,6 +62,17 @@ http://127.0.0.1:5190/
 - `npm run dev` starts the Next.js development server on port 5190.
 - `npm run build` builds the production site into `.next`.
 - `npm run serve` (or `npm start`) runs the production build on port 5190.
+- `npm test` runs the unit and API tests (Vitest).
+- `npm run test:coverage` runs them with a coverage report; it fails below 80%.
+- `npm run test:e2e` runs the browser tests (Playwright) in the installed Microsoft Edge, desktop and phone sizes. It reuses a server already running on port 5190, or builds and starts one.
+
+## Testing
+
+- `tests/unit/logic.test.js` covers the detection rules in `src/lib/detectors.js` (double-click, chatter, scroll skips, drift, DPI, polling and refresh rate, stick drift, gamepad de-duplication), the tone generator, and the device helpers.
+- `tests/unit/content.test.js` checks that every test has text, a heading and search metadata, and that the sitemap and robots files are right.
+- `tests/unit/api.test.js` covers both API routes (validation, size limits, origin checks, rate limits). It fakes the file system, so it never writes feedback.
+- `tests/e2e/` loads every page in a real browser and exercises the main flows. The feedback test intercepts the request, so nothing is saved.
+- Tests that need real hardware readings (sensor drift, DPI, polling rate, stick drift, ghosting) can only be checked by hand with the device.
 
 ## Project Layout
 
@@ -69,11 +80,15 @@ http://127.0.0.1:5190/
 - `src/components/` holds the site frame (sidebar, theme and language menus, feedback dialog) and the shared test page layout.
 - `src/tests/` holds one file per hardware test.
 - `src/lib/tests.js` lists every test with its URL and search title/description. Add new tests here.
+- `src/lib/detectors.js` holds the pure decision logic behind the test results.
+- `src/lib/apiGuards.js` holds rate limiting, origin checks and size-limited body reads for the API routes.
 - `src/i18n.js` holds all on-page text and translations.
 
 ## Notes
 
-- Feedback is saved locally to `feedback.txt` (this does not work on serverless hosting; see Deployment).
+- Feedback is saved locally to `feedback.jsonl`, one JSON object per line (set `FEEDBACK_FILE` to change the path). Older entries in `feedback.txt` are left as they were.
+- The API routes allow 5 feedback messages and 40 speed-test uploads per visitor per minute, reject requests from other websites, and stop writing feedback once the file reaches 50 MB.
+- Every response sends security headers (Content-Security-Policy, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), configured in `next.config.mjs`.
 - Browser permissions are required for microphone, webcam, audio device selection, and gamepad detection.
 - Some browsers only expose certain audio devices after microphone or camera permission is granted.
 - Gamepads usually appear after pressing a button on the controller.
@@ -85,5 +100,7 @@ Vercel runs Next.js with no extra setup; Netlify and Cloudflare also support it.
 Before going live:
 
 - Set `NEXT_PUBLIC_SITE_URL` to the public address (for example `https://example.com`) so canonical links and the sitemap point to the real domain.
-- Replace the `feedback.txt` write in `src/app/api/feedback/route.js` with a form service or database; serverless hosts cannot write to local files.
+- Replace the `feedback.jsonl` write in `src/app/api/feedback/route.js` with a form service or database; serverless hosts cannot write to local files.
+- The rate limits are kept in memory per server instance. On serverless hosting, move them to a shared store (for example Upstash Redis) for a strict limit.
 - The upload speed test sends 2 MB samples to your own server, so it uses your hosting bandwidth.
+- Add `Strict-Transport-Security` to the headers in `next.config.mjs` once the site is served over HTTPS.

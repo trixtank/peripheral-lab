@@ -9,6 +9,7 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Maximize, Pause, Play } from "lucide-react";
 import { TestPage, testPageProps } from "../components/TestPage.jsx";
+import { hzFromInterval, nearestDisplayHz } from "../lib/detectors.js";
 
 /* ------------------------------ Dead pixels ------------------------------ */
 
@@ -112,14 +113,7 @@ export function DeadPixelTest({ t }) {
 const FRAME_SAMPLES = 120;
 const MIN_FRAME_SAMPLES = 30;
 const READING_REFRESH_MS = 250;
-const RATE_TOLERANCE = 0.04;
 const MARKER_SPEED_PX = 6;
-const STANDARD_HZ = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 170, 175, 180, 200, 240, 280, 300, 360, 480, 500];
-
-function nearestStandardHz(hz) {
-  const match = STANDARD_HZ.find((rate) => Math.abs(rate - hz) / rate <= RATE_TOLERANCE);
-  return match ?? null;
-}
 
 export function RefreshRateTest({ t }) {
   const [reading, setReading] = useState({ hz: 0, frameTime: 0 });
@@ -131,7 +125,17 @@ export function RefreshRateTest({ t }) {
     let frame = 0;
     let last = 0;
     let count = 0;
+    let travel = 1;
     const deltas = [];
+    // Measured on resize only: reading layout inside the frame loop would skew the frame timing.
+    const measure = () => {
+      if (trackRef.current && markerRef.current) {
+        travel = Math.max(1, trackRef.current.clientWidth - markerRef.current.clientWidth);
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    if (trackRef.current) observer.observe(trackRef.current);
+    measure();
     const loop = (now) => {
       if (last) {
         deltas.push(now - last);
@@ -139,9 +143,7 @@ export function RefreshRateTest({ t }) {
       }
       last = now;
       count += 1;
-      const track = trackRef.current;
-      if (track && markerRef.current) {
-        const travel = Math.max(1, track.clientWidth - markerRef.current.clientWidth);
+      if (markerRef.current) {
         markerRef.current.style.transform = `translateX(${(count * MARKER_SPEED_PX) % travel}px)`;
       }
       frame = requestAnimationFrame(loop);
@@ -150,7 +152,7 @@ export function RefreshRateTest({ t }) {
       if (deltas.length < MIN_FRAME_SAMPLES) return;
       const sorted = [...deltas].sort((a, b) => a - b);
       const median = sorted[Math.floor(sorted.length / 2)];
-      setReading({ hz: Math.round(1000 / median), frameTime: median });
+      setReading({ hz: hzFromInterval(median), frameTime: median });
     }, READING_REFRESH_MS);
     const onVisibility = () => {
       setIsHidden(document.visibilityState === "hidden");
@@ -163,11 +165,12 @@ export function RefreshRateTest({ t }) {
     return () => {
       cancelAnimationFrame(frame);
       clearInterval(timer);
+      observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
-  const likely = reading.hz ? nearestStandardHz(reading.hz) : null;
+  const likely = nearestDisplayHz(reading.hz);
 
   return (
     <TestPage
@@ -210,7 +213,9 @@ const SHAPE_RADIUS = 14;
 function drawShape(context, x, y, fill, background) {
   context.fillStyle = fill;
   context.beginPath();
-  context.roundRect(x, y, SHAPE_SIZE, SHAPE_SIZE, SHAPE_RADIUS);
+  // Older browsers lack roundRect; a square still shows ghosting.
+  if (context.roundRect) context.roundRect(x, y, SHAPE_SIZE, SHAPE_SIZE, SHAPE_RADIUS);
+  else context.rect(x, y, SHAPE_SIZE, SHAPE_SIZE);
   context.fill();
   // Three slits in the background color make smearing and overshoot easy to see.
   context.fillStyle = background;

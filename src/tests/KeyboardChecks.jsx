@@ -10,7 +10,8 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { RotateCcw } from "lucide-react";
-import { TestPage, testPageProps } from "../components/TestPage.jsx";
+import { TestPage, nextKey, testPageProps } from "../components/TestPage.jsx";
+import { isTooFast } from "../lib/detectors.js";
 import { KeyBlock, MAIN_ROWS, NAV_ROWS, NUMPAD_ROWS, historyLabel } from "./KeyboardTest.jsx";
 
 const RECENT_LIMIT = 20;
@@ -36,8 +37,9 @@ function KeySurface({ prompt, label, onKeyDown, onKeyUp, onBlur, children }) {
         setIsFocused(false);
         onBlur?.();
       }}
-      onKeyDown={onKeyDown}
-      onKeyUp={onKeyUp}
+      // Tab is left alone so keyboard users can always move focus out of the test area.
+      onKeyDown={(event) => event.key !== "Tab" && onKeyDown(event)}
+      onKeyUp={(event) => event.key !== "Tab" && onKeyUp(event)}
     >
       {children}
       {!isFocused && <span className="keyboard-prompt">{prompt}</span>}
@@ -61,13 +63,13 @@ export function ChatterTest({ t }) {
     if (event.repeat) return;
     const { code, key, timeStamp } = event;
     const lastUp = lastUpRef.current[code];
-    const isChatter = lastUp !== undefined && timeStamp - lastUp < threshold;
+    const isChatter = isTooFast(lastUp === undefined ? null : timeStamp - lastUp, threshold);
     const label = historyLabel(key);
     setStats((current) => {
       const entry = current[code] || { label, presses: 0, chatters: 0 };
       return { ...current, [code]: { label, presses: entry.presses + 1, chatters: entry.chatters + (isChatter ? 1 : 0) } };
     });
-    setRecent((current) => [{ id: `${timeStamp}-${code}`, label, isChatter }, ...current].slice(0, RECENT_LIMIT));
+    setRecent((current) => [{ id: nextKey(), label, isChatter }, ...current].slice(0, RECENT_LIMIT));
   };
 
   const handleKeyUp = (event) => {

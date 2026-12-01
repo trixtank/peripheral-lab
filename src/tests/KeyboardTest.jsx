@@ -7,7 +7,7 @@ import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList"
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Keyboard, RotateCcw } from "lucide-react";
-import { TestPage } from "../components/TestPage.jsx";
+import { TestPage, nextKey } from "../components/TestPage.jsx";
 import { testHeading } from "../i18n.js";
 
 const HISTORY_LIMIT = 12;
@@ -113,6 +113,7 @@ export function KeyboardTest({ t }) {
   }, []);
 
   const handleKeyDown = (event) => {
+    if (event.key === "Tab") return; // Let keyboard users move focus out of the test area.
     event.preventDefault();
     const { code, key, repeat } = event;
     setPressed((current) => new Set(current).add(code));
@@ -124,11 +125,12 @@ export function KeyboardTest({ t }) {
       modifiers: MODIFIER_NAMES.filter(([flag]) => event[flag]).map(([, name]) => name),
     });
     if (!repeat) {
-      setHistory((current) => [{ id: `${Date.now()}-${code}`, label: historyLabel(key) }, ...current].slice(0, HISTORY_LIMIT));
+      setHistory((current) => [{ id: nextKey(), label: historyLabel(key) }, ...current].slice(0, HISTORY_LIMIT));
     }
   };
 
   const handleKeyUp = (event) => {
+    if (event.key === "Tab") return;
     event.preventDefault();
     setPressed((current) => {
       const next = new Set(current);

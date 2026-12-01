@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -29,12 +29,15 @@ function part(base, isActive, isTested) {
   return base;
 }
 
-/** Top-down mouse: each part lights up while pressed and stays tinted once tested. */
-function MouseDiagram({ pressed, tested, wheel }) {
+/**
+ * Top-down mouse: each part lights up while pressed and stays tinted once tested.
+ * Memoized so pointer movement (which only changes the coordinates) does not redraw it.
+ */
+const MouseDiagram = memo(function MouseDiagram({ pressed, tested, wheel, label }) {
   const isWheelActive = pressed.has(1) || Boolean(wheel);
   const isWheelTested = tested.has(1) || tested.has("wheel");
   return (
-    <svg className="mouse-art" viewBox="-50 0 400 440" role="img" aria-label="Mouse diagram">
+    <svg className="mouse-art" viewBox="-50 0 400 440" role="img" aria-label={label}>
       <path
         className="mouse-shell"
         d="M150 18 C226 18 264 80 264 172 V300 C264 372 216 422 150 422 C84 422 36 372 36 300 V172 C36 80 74 18 150 18 Z"
@@ -58,7 +61,7 @@ function MouseDiagram({ pressed, tested, wheel }) {
       <path className={wheel === "down" ? "mouse-arrow is-active" : "mouse-arrow"} d="M302 126 L322 100 H282 Z" />
     </svg>
   );
-}
+});
 
 export function MouseTest({ t }) {
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -80,9 +83,11 @@ export function MouseTest({ t }) {
   };
 
   useEffect(() => {
-    const release = () => {
-      setIsDragging(false);
-      setPressed(new Set());
+    // Buttons still held after this release stay lit (e.g. let go of Left while holding Right).
+    const release = (event) => {
+      const stillHeld = buttonsFromBitmask(event.buttons);
+      setIsDragging(stillHeld.size > 0);
+      setPressed(stillHeld);
     };
     // Registered natively so preventDefault can stop the page from scrolling while testing the wheel.
     const onWheel = (event) => {
@@ -152,7 +157,7 @@ export function MouseTest({ t }) {
           onMouseLeave={() => setIsDragging(false)}
           onDoubleClick={() => setDoubleClicks((count) => count + 1)}
         >
-          <MouseDiagram pressed={pressed} tested={tested} wheel={wheel} />
+          <MouseDiagram pressed={pressed} tested={tested} wheel={wheel} label={t("mouse.diagram")} />
           <span className="mouse-coords">{`${position.x}, ${position.y}`}</span>
         </span>
       </Card>

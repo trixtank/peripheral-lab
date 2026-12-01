@@ -12,6 +12,7 @@ import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Gamepad2, Play } from "lucide-react";
 import { TestPage, testPageProps } from "../components/TestPage.jsx";
+import { gamepadSignature, stickDriftLevel, stickMagnitude, uniqueGamepads } from "../lib/detectors.js";
 import { testHeading } from "../i18n.js";
 
 const PRESS_THRESHOLD = 0.55;
@@ -31,24 +32,8 @@ function stickOffset(value) {
   return Math.max(-1, Math.min(1, value)) * STICK_TRAVEL;
 }
 
-function identity(pad) {
-  const match = pad.id.match(/Vendor:\s*([0-9a-f]+)\s*Product:\s*([0-9a-f]+)/i);
-  if (match) return `${match[1].toLowerCase()}:${match[2].toLowerCase()}`;
-  return pad.id.replace(/\s+/g, " ").trim().toLowerCase();
-}
-
-/** Some browsers expose one controller twice; keep the entry with the most buttons. */
-function uniquePads(pads) {
-  const byIdentity = new Map();
-  pads.forEach((pad) => {
-    const current = byIdentity.get(identity(pad));
-    if (!current || pad.buttons.length > current.buttons.length) byIdentity.set(identity(pad), pad);
-  });
-  return [...byIdentity.values()];
-}
-
 function readPads() {
-  return navigator.getGamepads ? uniquePads([...navigator.getGamepads()].filter(Boolean)) : [];
+  return navigator.getGamepads ? uniqueGamepads([...navigator.getGamepads()].filter(Boolean)) : [];
 }
 
 async function rumble(index, duration) {
@@ -69,7 +54,7 @@ function cls(base, isActive) {
   return isActive ? `${base} is-active` : base;
 }
 
-function ControllerDiagram({ pad }) {
+function ControllerDiagram({ pad, label }) {
   const left = { x: stickOffset(axis(pad, 0)), y: stickOffset(axis(pad, 1)) };
   const right = { x: stickOffset(axis(pad, 2)), y: stickOffset(axis(pad, 3)) };
   const face = [
@@ -86,7 +71,7 @@ function ControllerDiagram({ pad }) {
   ];
 
   return (
-    <svg className="pad-art" viewBox="70 40 540 360" role="img" aria-label="Controller diagram">
+    <svg className="pad-art" viewBox="70 40 540 360" role="img" aria-label={label}>
       <path
         className="pad-body"
         d="M164 120 C220 76 460 76 516 120 C559 154 610 292 574 360 C552 402 497 402 462 360 L420 311 C404 292 386 287 340 287 C294 287 276 292 260 311 L218 360 C183 402 128 402 106 360 C70 292 121 154 164 120 Z"
@@ -143,7 +128,7 @@ function ControllerCard({ pad, isRumbling, onRumbleOnce, onToggleRumble, t }) {
           </MetadataListItem>
         </MetadataList>
         <Grid columns={{ minWidth: 260, max: 2 }} gap={6} align="center">
-          <ControllerDiagram pad={pad} />
+          <ControllerDiagram pad={pad} label={t("gamepad.diagram")} />
           <VStack gap={4}>
             <StickReadout label={t("gamepad.leftStick")} x={axis(pad, 0)} y={axis(pad, 1)} />
             <StickReadout label={t("gamepad.rightStick")} x={axis(pad, 2)} y={axis(pad, 3)} />
@@ -181,9 +166,15 @@ export function GamepadTest({ t }) {
 
   useEffect(() => {
     let frame = 0;
+    let lastSignature = "";
     const poll = () => {
       const next = readPads();
-      setPads((previous) => (previous.length === 0 && next.length === 0 ? previous : next));
+      // Only re-render when a button, stick or the set of controllers actually changed.
+      const signature = gamepadSignature(next);
+      if (signature !== lastSignature) {
+        lastSignature = signature;
+        setPads(next);
+      }
       frame = requestAnimationFrame(poll);
     };
     poll();
@@ -201,7 +192,15 @@ export function GamepadTest({ t }) {
     }
     setRumblingIndex(index);
     rumble(index, RUMBLE_MS - 100);
-    rumbleTimerRef.current = setInterval(() => rumble(index, RUMBLE_MS - 100), RUMBLE_MS);
+    rumbleTimerRef.current = setInterval(() => {
+      // Stop the repeating effect if the controller was unplugged.
+      if (!navigator.getGamepads?.()[index]) {
+        clearInterval(rumbleTimerRef.current);
+        setRumblingIndex(null);
+        return;
+      }
+      rumble(index, RUMBLE_MS - 100);
+    }, RUMBLE_MS);
   };
 
   const isDetected = pads.length > 0;
@@ -245,22 +244,11 @@ function NoController({ t }) {
 
 const DEADZONES = [0.05, 0.1, 0.15];
 const DRIFT_MEASURE_MS = 5000;
-const NO_DRIFT_LIMIT = 0.03;
 const PLOT_RADIUS = 60;
-
-function stickMagnitude(x, y) {
-  return Math.hypot(x, y);
-}
-
-function driftLevel(peak, deadzone) {
-  if (peak < NO_DRIFT_LIMIT) return "noDrift";
-  if (peak < deadzone) return "withinDeadzone";
-  return "drift";
-}
 
 function StickPlot({ label, x, y, deadzone, peak, t }) {
   const magnitude = stickMagnitude(x, y);
-  const level = peak === null ? null : driftLevel(peak, deadzone);
+  const level = peak === null ? null : stickDriftLevel(peak, deadzone);
   return (
     <Card variant="muted" padding={5}>
       <VStack gap={3} hAlign="center">
@@ -294,17 +282,23 @@ export function StickDriftTest({ t }) {
 
   useEffect(() => {
     let frame = 0;
+    let lastAxesKey = "";
     const run = runRef.current;
     const poll = () => {
       const pad = readPads()[0];
       if (pad) {
         const next = [axis(pad, 0), axis(pad, 1), axis(pad, 2), axis(pad, 3)];
-        setAxes(next);
+        // Re-render only when a stick moved by a visible amount.
+        const axesKey = next.map((value) => value.toFixed(3)).join(",");
+        if (axesKey !== lastAxesKey) {
+          lastAxesKey = axesKey;
+          setAxes(next);
+        }
         if (run.isRunning) {
           run.left = Math.max(run.left, stickMagnitude(next[0], next[1]));
           run.right = Math.max(run.right, stickMagnitude(next[2], next[3]));
           const elapsed = performance.now() - run.startedAt;
-          setProgress(Math.min(100, (elapsed / DRIFT_MEASURE_MS) * 100));
+          setProgress(Math.min(100, Math.floor((elapsed / DRIFT_MEASURE_MS) * 100)));
           if (elapsed >= DRIFT_MEASURE_MS) {
             run.isRunning = false;
             setPeaks({ left: run.left, right: run.right });
@@ -312,7 +306,13 @@ export function StickDriftTest({ t }) {
           }
         }
       } else {
+        lastAxesKey = "";
         setAxes((current) => (current === null ? current : null));
+        // A controller unplugged mid-check would otherwise finish on partial data after reconnecting.
+        if (run.isRunning) {
+          run.isRunning = false;
+          setPhase("idle");
+        }
       }
       frame = requestAnimationFrame(poll);
     };
@@ -328,7 +328,7 @@ export function StickDriftTest({ t }) {
   };
 
   const hasDrift =
-    phase === "done" && [peaks.left, peaks.right].some((peak) => driftLevel(peak, deadzone) === "drift");
+    phase === "done" && [peaks.left, peaks.right].some((peak) => stickDriftLevel(peak, deadzone) === "drift");
   const status = !axes
     ? { label: t("status.notDetected"), tone: "neutral" }
     : phase === "measuring"

@@ -40,6 +40,8 @@ export function MicTest({ devices, refreshDevices, t }) {
   const chunksRef = useRef([]);
   const timersRef = useRef({ tick: 0, stop: 0 });
   const playbackUrlRef = useRef("");
+  // Bumped on every start and on unmount, so a permission prompt answered late cannot revive the mic.
+  const requestRef = useRef(0);
 
   const clearTimers = () => {
     clearInterval(timersRef.current.tick);
@@ -58,14 +60,21 @@ export function MicTest({ devices, refreshDevices, t }) {
   };
 
   const start = async (deviceId = selected) => {
+    const request = ++requestRef.current;
     stopStream();
     setStatusKey("requesting");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: deviceId ? { deviceId: { exact: deviceId } } : true,
       });
+      const isStale = () => request !== requestRef.current;
+      if (isStale()) {
+        stream.getTracks().forEach((track) => track.stop());
+        return null;
+      }
       streamRef.current = stream;
       await refreshDevices();
+      if (isStale()) return null; // The newer request (or unmount) already stopped this stream.
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       const context = new AudioContextClass();
       audioContextRef.current = context;
@@ -84,7 +93,7 @@ export function MicTest({ devices, refreshDevices, t }) {
       setStatusKey("live");
       return stream;
     } catch (error) {
-      setStatusKey(accessStatusFromError(error));
+      if (request === requestRef.current) setStatusKey(accessStatusFromError(error));
       return null;
     }
   };
@@ -104,7 +113,13 @@ export function MicTest({ devices, refreshDevices, t }) {
     setRecordSeconds(0);
     setRecording(true);
 
-    const recorder = new MediaRecorder(stream);
+    let recorder;
+    try {
+      recorder = new MediaRecorder(stream);
+    } catch {
+      setRecording(false);
+      return;
+    }
     recorderRef.current = recorder;
     recorder.ondataavailable = (event) => {
       if (event.data.size) chunksRef.current.push(event.data);
@@ -129,6 +144,9 @@ export function MicTest({ devices, refreshDevices, t }) {
   useEffect(() => {
     start();
     return () => {
+      requestRef.current += 1;
+      // Don't let a recording that stops during unmount create a playback URL nobody will release.
+      if (recorderRef.current) recorderRef.current.onstop = null;
       stopStream();
       if (playbackUrlRef.current) URL.revokeObjectURL(playbackUrlRef.current);
     };

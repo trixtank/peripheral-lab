@@ -18,6 +18,13 @@ const BADGE_VARIANT = {
   neutral: "neutral",
 };
 
+let lastKey = 0;
+/** Unique React key for list items; timestamps can repeat at coarse timer resolution. */
+export function nextKey() {
+  lastKey += 1;
+  return lastKey;
+}
+
 /**
  * Header props for a catalog test: icon, translated title, purpose and how-to.
  * @param {string} id

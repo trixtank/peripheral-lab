@@ -162,6 +162,7 @@ export function AudioTest({ devices, t }) {
   const audioRef = useRef(null);
   const toneUrlRef = useRef("");
   const sequenceRef = useRef(0);
+  const latestTrackRef = useRef(MUSIC_TRACKS[0].id);
   const track = MUSIC_TRACKS.find((item) => item.id === trackId) || MUSIC_TRACKS[0];
 
   const releaseTone = () => {
@@ -185,6 +186,8 @@ export function AudioTest({ devices, t }) {
     toneUrlRef.current = url;
     audioRef.current = audio;
     await routeToOutput(audio, outputId);
+    // Stop (or another tone) was pressed while the output was switching: don't start this one.
+    if (sequenceRef.current !== sequence) return false;
     setPlaying(key);
     try {
       await new Promise((resolve, reject) => {
@@ -217,14 +220,21 @@ export function AudioTest({ devices, t }) {
       return;
     }
     if (playing === "paused" && current) {
-      await current.play();
-      setPlaying("music");
+      try {
+        await current.play();
+        setPlaying("music");
+      } catch {
+        stopAll();
+      }
       return;
     }
     stopAll();
+    const sequence = sequenceRef.current;
     const audio = new Audio(track.src);
     audioRef.current = audio;
     await routeToOutput(audio, outputId);
+    // A second click or a track change happened while the output was switching.
+    if (sequenceRef.current !== sequence) return;
     audio.onloadedmetadata = () => setDuration(audio.duration || track.fallbackDuration || 0);
     audio.ontimeupdate = () => setElapsed(audio.currentTime || 0);
     audio.onended = () => {
@@ -253,10 +263,14 @@ export function AudioTest({ devices, t }) {
     setTrackId(next.id);
     setElapsed(0);
     setDuration(next.fallbackDuration || 0);
+    latestTrackRef.current = next.id;
     if (next.src) {
       const probe = new Audio();
       probe.preload = "metadata";
-      probe.onloadedmetadata = () => setDuration(probe.duration || next.fallbackDuration || 0);
+      // Ignore a slow probe for a track the user has already switched away from.
+      probe.onloadedmetadata = () => {
+        if (latestTrackRef.current === next.id) setDuration(probe.duration || next.fallbackDuration || 0);
+      };
       probe.src = next.src;
     }
   };

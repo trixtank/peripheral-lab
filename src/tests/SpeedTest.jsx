@@ -114,6 +114,11 @@ export function SpeedTest({ t }) {
             const { done, value } = await reader.read();
             if (done) break;
             loaded += value.length;
+            // On slow links one sample can outlast the download budget; stop and use what arrived.
+            if (performance.now() - startedAt >= DOWNLOAD_MS) {
+              await reader.cancel();
+              break;
+            }
             if (performance.now() - lastPaint > PROGRESS_THROTTLE_MS) {
               lastPaint = performance.now();
               update({ progress: Math.min(72, elapsedPercent()) });

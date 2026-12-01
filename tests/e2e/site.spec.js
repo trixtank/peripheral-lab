@@ -1,0 +1,188 @@
+import { expect, test } from "@playwright/test";
+import { createTranslator, testHeading } from "../../src/i18n.js";
+import { TESTS } from "../../src/lib/tests.js";
+
+const t = createTranslator("en");
+
+/** Collects uncaught errors and console errors so each test can assert a clean page. */
+function watchErrors(page) {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return errors;
+}
+
+/** Opens a page and waits until its test code has loaded, so the first click or key press is handled. */
+async function open(page, path) {
+  await page.goto(path);
+  await page.waitForLoadState("networkidle");
+}
+
+/** Largest scroll offset of any element, to prove a test area did not scroll the page. */
+const maxScroll = (page) =>
+  page.evaluate(() => Math.max(window.scrollY, ...[...document.querySelectorAll("*")].map((element) => element.scrollTop)));
+
+test.describe("every page", () => {
+  for (const definition of TESTS) {
+    test(`${definition.path} renders its heading and title without errors`, async ({ page }) => {
+      const errors = watchErrors(page);
+      const response = await page.goto(definition.path);
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveTitle(`${definition.seoTitle} | Peripheral Lab`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(testHeading(t, definition.id));
+      await page.waitForTimeout(300);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("the homepage links to every test", async ({ page }) => {
+    await open(page, "/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("home.title"));
+    await expect(page.getByRole("link", { name: t("home.open") })).toHaveCount(TESTS.length);
+    for (const definition of TESTS) {
+      await expect(page.locator(`a[href="${definition.path}"]`).first()).toBeAttached();
+    }
+  });
+
+  test("unknown pages return 404", async ({ page }) => {
+    const response = await page.goto("/not-a-real-test/");
+    expect(response?.status()).toBe(404);
+  });
+
+  test("responses carry the security headers", async ({ page }) => {
+    const response = await page.goto("/mic/");
+    const headers = response?.headers() ?? {};
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["permissions-policy"]).toContain("camera=(self)");
+    expect(headers["x-powered-by"]).toBeUndefined();
+  });
+});
+
+test.describe("navigation and settings", () => {
+  test("the sidebar opens a test without a full page reload", async ({ page }) => {
+    await open(page, "/");
+    await page.evaluate(() => {
+      window.__sameDocument = true;
+    });
+    await page.getByRole("link", { name: "Key chatter" }).click();
+    await expect(page).toHaveURL(/\/keyboard-chatter-test\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keyboard chatter test");
+    expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+  });
+
+  test("the chosen theme is remembered after a reload", async ({ page }) => {
+    await open(page, "/mic/");
+    await page.getByRole("button", { name: "Dark" }).click();
+    await page.getByRole("menuitemradio", { name: "Light" }).click();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Light" })).toBeVisible();
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("peripheral-lab:prefs")));
+    expect(stored.mode).toBe("light");
+  });
+
+  test("feedback validates and confirms without writing to disk", async ({ page }) => {
+    let submitted = null;
+    await page.route("**/api/feedback/", async (route) => {
+      submitted = route.request().postDataJSON();
+      await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    });
+    await open(page, "/mic/");
+    await page.getByRole("button", { name: t("app.feedback") }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: t("feedbackDialog.send") }).click();
+    await expect(dialog.getByText(t("feedbackDialog.empty")).first()).toBeVisible();
+    await dialog.getByRole("textbox").fill("The DPI test is great");
+    await dialog.getByRole("button", { name: t("feedbackDialog.send") }).click();
+    await expect(dialog.getByText(t("feedbackDialog.sent")).first()).toBeVisible();
+    expect(submitted).toEqual({ message: "The DPI test is great", page: "/mic/" });
+  });
+});
+
+test.describe("keyboard tests", () => {
+  test("pressed keys are tracked, and Tab still leaves the test area", async ({ page }) => {
+    await open(page, "/keyboard/");
+    const surface = page.locator(".keyboard-surface");
+    await surface.click();
+    await expect(page.locator(".keyboard-prompt")).toHaveCount(0);
+    await page.keyboard.press("a");
+    await page.keyboard.press("s");
+    await page.keyboard.press("d");
+    await expect(page.locator(".key.is-tested")).toHaveCount(3);
+    await page.keyboard.press("Tab");
+    await expect(surface).not.toBeFocused();
+  });
+
+  test("the rollover test counts keys held together", async ({ page }) => {
+    await open(page, "/keyboard-ghosting-test/");
+    await page.locator(".keyboard-surface").click();
+    for (const key of ["w", "a", "s", "d"]) await page.keyboard.down(key);
+    await expect(page.locator(".key.is-pressed")).toHaveCount(4);
+    for (const key of ["w", "a", "s", "d"]) await page.keyboard.up(key);
+    await expect(page.locator(".key.is-pressed")).toHaveCount(0);
+    await expect(page.locator(".key.is-tested")).toHaveCount(4);
+  });
+});
+
+test.describe("mouse tests", () => {
+  test("clicked buttons stay marked as tested", async ({ page }) => {
+    await open(page, "/mouse/");
+    const pad = page.locator(".mouse-pad");
+    await pad.click({ button: "left" });
+    await pad.click({ button: "right" });
+    await expect(page.getByText("2 / 5")).toBeVisible();
+    await expect(page.locator(".mouse-part.is-tested")).toHaveCount(2);
+  });
+
+  test("a press that repeats too fast is flagged as a double-click fault", async ({ page }) => {
+    await open(page, "/mouse-double-click-test/");
+    const box = await page.locator(".test-pad").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.getByText("Double-click faults found: 1")).toBeVisible();
+    await expect(page.locator(".chip.is-bad")).toHaveCount(1);
+  });
+
+  test("a wrong-way scroll step is flagged and the page does not scroll", async ({ page }) => {
+    await open(page, "/mouse-scroll-test/");
+    const box = await page.locator(".test-pad").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (const deltaY of [100, 100, 100, -100, 100]) await page.mouse.wheel(0, deltaY);
+    await expect(page.getByText("Scroll skips found: 1")).toBeVisible();
+    expect(await maxScroll(page)).toBe(0);
+  });
+});
+
+test.describe("display tests", () => {
+  test("the dead pixel test cycles colors and exits with Escape", async ({ page }) => {
+    await open(page, "/dead-pixel-test/");
+    await page.getByRole("button", { name: t("deadPixel.start") }).click();
+    const overlay = page.locator(".pixel-overlay");
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveCSS("background-color", "rgb(0, 0, 0)");
+    await page.keyboard.press("ArrowRight");
+    await expect(overlay).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await page.keyboard.press("Escape");
+    await expect(overlay).toHaveCount(0);
+  });
+
+  test("the refresh rate test reports a frequency", async ({ page }) => {
+    await open(page, "/refresh-rate-test/");
+    await expect(page.locator("text=/^\\d+ Hz$/").first()).toBeVisible({ timeout: 10_000 });
+  });
+});
+
+test.describe("audio test", () => {
+  test("playing a channel lights that ear cup and Stop ends it", async ({ page }) => {
+    await open(page, "/audio/");
+    await page.getByRole("button", { name: t("audio.playLeft") }).click();
+    await expect(page.locator(".hp-cup.is-active")).toHaveCount(1);
+    await page.getByRole("button", { name: t("audio.stop") }).click();
+    await expect(page.locator(".hp-cup.is-active")).toHaveCount(0);
+  });
+});

@@ -15,20 +15,30 @@ function normalizeDeviceLabel(label) {
 }
 
 function isAliasDevice(device) {
-  return /^(default|communications)\s*-/i.test(device.label || "");
+  return (
+    device.deviceId === "default" ||
+    device.deviceId === "communications" ||
+    /^(default|communications)\s*-/i.test(device.label || "")
+  );
 }
 
-/** Browsers list "Default - X" and "Communications - X" next to "X"; keep one entry per real device. */
-function uniqueDevices(devices) {
-  const byLabel = new Map();
-  devices.forEach((device) => {
-    const key = normalizeDeviceLabel(device.label || device.deviceId || "unknown-device");
-    const current = byLabel.get(key);
-    if (!current || (isAliasDevice(current) && !isAliasDevice(device))) {
-      byLabel.set(key, device);
-    }
+/**
+ * Browsers list shortcut entries ("Default - X", "Communications - X") next to the real "X".
+ * Drop a shortcut when its real device is listed, and keep one shortcut per device otherwise.
+ * Real devices are never merged, so two identical USB cameras both stay selectable.
+ */
+export function uniqueDevices(devices) {
+  const realLabels = new Set(
+    devices.filter((device) => !isAliasDevice(device) && device.label).map((device) => normalizeDeviceLabel(device.label)),
+  );
+  const keptAliasLabels = new Set();
+  return devices.filter((device) => {
+    if (!isAliasDevice(device)) return true;
+    const label = normalizeDeviceLabel(device.label || device.deviceId);
+    if (realLabels.has(label) || keptAliasLabels.has(label)) return false;
+    keptAliasLabels.add(label);
+    return true;
   });
-  return [...byLabel.values()];
 }
 
 /** Live lists of microphones, cameras and audio outputs, refreshed on plug/unplug. */

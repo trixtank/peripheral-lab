@@ -216,6 +216,7 @@ const en = {
     rumbleOn: "Vibrate continuously",
     rumbleOff: "Stop vibration",
     rawButtons: "Button values",
+    diagram: "Controller diagram",
   },
   keyboard: {
     focusPrompt: "Click here, then start typing",
@@ -238,6 +239,7 @@ const en = {
     wheelUp: "Scrolled up",
     wheelDown: "Scrolled down",
     names: ["Left", "Middle", "Right", "Back", "Forward"],
+    diagram: "Mouse diagram",
   },
   speed: {
     download: "Download",
