@@ -1,0 +1,312 @@
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Icon } from "@astryxdesign/core/Icon";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Slider } from "@astryxdesign/core/Slider";
+import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
+import { Music, Pause, Play, Square, Volume2 } from "lucide-react";
+import { TestPage } from "../components/TestPage.jsx";
+import { MUSIC_TRACKS, createToneUrl, formatTime } from "../lib/audio.js";
+import { deviceOptions } from "../lib/media.js";
+
+async function routeToOutput(audio, deviceId) {
+  if (!deviceId || !audio?.setSinkId) return;
+  try {
+    await audio.setSinkId(deviceId);
+  } catch {
+    // The browser refused this output; playback continues on the default device.
+  }
+}
+
+function ChannelTile({ side, isPlaying, onToggle, t }) {
+  const sideName = t(`audio.${side}`);
+  return (
+    <Card variant={isPlaying ? "blue" : "muted"} padding={5}>
+      <VStack gap={4} hAlign="center">
+        <span className={isPlaying ? "channel-glyph is-playing" : "channel-glyph"} aria-hidden="true">
+          {side === "left" ? "L" : "R"}
+        </span>
+        <Heading level={3} justify="center">{t("audio.channel", { side: sideName })}</Heading>
+        <Button
+          variant={isPlaying ? "primary" : "secondary"}
+          label={isPlaying ? t("audio.stop") : t("audio.play")}
+          icon={<Icon icon={isPlaying ? Square : Play} />}
+          onClick={onToggle}
+        />
+      </VStack>
+    </Card>
+  );
+}
+
+function StereoSweep({ isPlaying, onToggle, t }) {
+  return (
+    <VStack gap={5} hAlign="center">
+      <HStack gap={4} vAlign="center" width="100%">
+        <span className="channel-glyph" aria-hidden="true">L</span>
+        <StackItem size="fill">
+          <span className={isPlaying ? "sweep-track is-playing" : "sweep-track"} aria-hidden="true">
+            <i />
+          </span>
+        </StackItem>
+        <span className="channel-glyph" aria-hidden="true">R</span>
+      </HStack>
+      <Button
+        variant="primary"
+        label={isPlaying ? t("audio.stop") : t("audio.playStereo")}
+        icon={<Icon icon={isPlaying ? Square : Play} />}
+        onClick={onToggle}
+      />
+      <Text type="supporting" color="secondary" justify="center">{t("audio.stereoHint")}</Text>
+    </VStack>
+  );
+}
+
+function MusicPlayer({ track, isPlaying, elapsed, duration, onToggle, onSeek, onSelectTrack, t }) {
+  const localized = t(`audio.tracks.${track.id}`);
+  const copy = typeof localized === "object" ? localized : {};
+  const canPlay = Boolean(track.src);
+  const options = MUSIC_TRACKS.map((item) => {
+    const itemCopy = t(`audio.tracks.${item.id}`);
+    return {
+      value: item.id,
+      label: (typeof itemCopy === "object" && itemCopy.title) || item.title,
+      description: item.src ? item.artist : t("audio.unavailableTrack"),
+      disabled: !item.src,
+    };
+  });
+
+  return (
+    <VStack gap={5}>
+      <Selector label={t("audio.track")} options={options} value={track.id} onChange={onSelectTrack} width="100%" />
+      <HStack gap={5} vAlign="start" wrap="wrap">
+        <span className="album-art">
+          {track.cover ? <img alt="" src={track.cover} width="144" height="144" /> : <Icon icon={Music} size="lg" />}
+        </span>
+        <StackItem size="fill">
+          <VStack gap={2}>
+            <Heading level={3}>{copy.title || track.title}</Heading>
+            <Text color="secondary">{`${track.artist} · ${track.album}`}</Text>
+            <Text as="p" display="block" textWrap="pretty">{copy.description || track.description}</Text>
+            <Text as="p" display="block" type="supporting" color="secondary" textWrap="pretty">
+              {copy.detail || track.detail}
+            </Text>
+          </VStack>
+        </StackItem>
+      </HStack>
+      <HStack gap={4} vAlign="center">
+        <IconButton
+          variant="primary"
+          size="lg"
+          label={isPlaying ? t("audio.pauseMusic") : t("audio.playMusic")}
+          icon={<Icon icon={isPlaying ? Pause : Play} />}
+          isDisabled={!canPlay}
+          onClick={onToggle}
+        />
+        <StackItem size="fill">
+          <Slider
+            label={t("audio.position")}
+            isLabelHidden
+            min={0}
+            max={Math.max(1, Math.round(duration))}
+            value={Math.min(Math.round(elapsed), Math.max(1, Math.round(duration)))}
+            onChange={onSeek}
+            formatValue={formatTime}
+            isDisabled={!canPlay}
+            width="100%"
+          />
+        </StackItem>
+        <Text type="supporting" color="secondary" hasTabularNumbers>
+          {`${formatTime(elapsed)} / ${formatTime(duration)}`}
+        </Text>
+      </HStack>
+    </VStack>
+  );
+}
+
+export function AudioTest({ devices, t }) {
+  const [outputId, setOutputId] = useState("");
+  const [mode, setMode] = useState("leftRight");
+  const [playing, setPlaying] = useState("");
+  const [trackId, setTrackId] = useState(MUSIC_TRACKS[0].id);
+  const [elapsed, setElapsed] = useState(0);
+  const [duration, setDuration] = useState(MUSIC_TRACKS[0].fallbackDuration || 0);
+  const audioRef = useRef(null);
+  const toneUrlRef = useRef("");
+  const sequenceRef = useRef(0);
+  const track = MUSIC_TRACKS.find((item) => item.id === trackId) || MUSIC_TRACKS[0];
+
+  const releaseTone = () => {
+    if (toneUrlRef.current) URL.revokeObjectURL(toneUrlRef.current);
+    toneUrlRef.current = "";
+  };
+
+  const stopAll = () => {
+    sequenceRef.current += 1;
+    audioRef.current?.pause();
+    audioRef.current = null;
+    releaseTone();
+    setPlaying("");
+  };
+
+  const playTone = async (channel, toneMode, key) => {
+    stopAll();
+    const sequence = sequenceRef.current;
+    const url = createToneUrl({ channel, mode: toneMode });
+    const audio = new Audio(url);
+    toneUrlRef.current = url;
+    audioRef.current = audio;
+    await routeToOutput(audio, outputId);
+    setPlaying(key);
+    try {
+      await new Promise((resolve, reject) => {
+        audio.onended = resolve;
+        audio.onerror = reject;
+        audio.play().catch(reject);
+      });
+    } catch {
+      // Playback was blocked or interrupted; fall through to cleanup.
+    }
+    if (sequenceRef.current === sequence) stopAll();
+    return sequenceRef.current === sequence + 1;
+  };
+
+  const toggleChannel = (side) => (playing === side ? stopAll() : playTone(side, "leftRight", side));
+
+  const playBoth = async () => {
+    const finishedLeft = await playTone("left", "leftRight", "left");
+    if (finishedLeft) await playTone("right", "leftRight", "right");
+  };
+
+  const toggleStereo = () => (playing === "stereo" ? stopAll() : playTone("both", "stereo", "stereo"));
+
+  const toggleMusic = async () => {
+    if (!track.src) return;
+    const current = audioRef.current;
+    if (playing === "music" && current) {
+      current.pause();
+      setPlaying("paused");
+      return;
+    }
+    if (playing === "paused" && current) {
+      await current.play();
+      setPlaying("music");
+      return;
+    }
+    stopAll();
+    const audio = new Audio(track.src);
+    audioRef.current = audio;
+    await routeToOutput(audio, outputId);
+    audio.onloadedmetadata = () => setDuration(audio.duration || track.fallbackDuration || 0);
+    audio.ontimeupdate = () => setElapsed(audio.currentTime || 0);
+    audio.onended = () => {
+      setElapsed(0);
+      stopAll();
+    };
+    setElapsed(0);
+    setPlaying("music");
+    try {
+      await audio.play();
+    } catch {
+      stopAll();
+    }
+  };
+
+  const seek = (seconds) => {
+    setElapsed(seconds);
+    if (audioRef.current && (playing === "music" || playing === "paused")) {
+      audioRef.current.currentTime = seconds;
+    }
+  };
+
+  const selectTrack = (id) => {
+    stopAll();
+    const next = MUSIC_TRACKS.find((item) => item.id === id) || MUSIC_TRACKS[0];
+    setTrackId(next.id);
+    setElapsed(0);
+    setDuration(next.fallbackDuration || 0);
+    if (next.src) {
+      const probe = new Audio();
+      probe.preload = "metadata";
+      probe.onloadedmetadata = () => setDuration(probe.duration || next.fallbackDuration || 0);
+      probe.src = next.src;
+    }
+  };
+
+  const changeMode = (nextMode) => {
+    stopAll();
+    setMode(nextMode);
+  };
+
+  const changeOutput = (id) => {
+    setOutputId(id);
+    routeToOutput(audioRef.current, id);
+  };
+
+  useEffect(() => stopAll, []);
+
+  const options = deviceOptions(devices, t("audio.outputDevice"));
+  const isPlaying = playing !== "" && playing !== "paused";
+
+  return (
+    <TestPage
+      icon={Volume2}
+      title={t("tests.audio.label")}
+      description={t("tests.audio.does")}
+      instructions={t("tests.audio.instructions")}
+      howToLabel={t("app.howTo")}
+      status={{ label: t(isPlaying ? "status.playing" : "status.ready"), tone: isPlaying ? "working" : "neutral" }}
+    >
+      <Card padding={6}>
+        <VStack gap={6}>
+          <Selector
+            label={t("audio.outputDevice")}
+            description={t("audio.outputHint")}
+            options={options}
+            value={outputId || options[0]?.value || undefined}
+            placeholder={t("audio.emptyOutput")}
+            isDisabled={options.length === 0}
+            width="100%"
+            onChange={changeOutput}
+          />
+          <SegmentedControl label={t("audio.mode")} value={mode} onChange={changeMode} layout="fill">
+            <SegmentedControlItem value="leftRight" label={t("audio.leftRight")} />
+            <SegmentedControlItem value="stereo" label={t("audio.stereo")} />
+            <SegmentedControlItem value="music" label={t("audio.music")} />
+          </SegmentedControl>
+
+          {mode === "leftRight" && (
+            <VStack gap={4}>
+              <Grid columns={{ minWidth: 120, max: 2 }} gap={4}>
+                <ChannelTile side="left" isPlaying={playing === "left"} onToggle={() => toggleChannel("left")} t={t} />
+                <ChannelTile side="right" isPlaying={playing === "right"} onToggle={() => toggleChannel("right")} t={t} />
+              </Grid>
+              <HStack gap={3} vAlign="center" wrap="wrap">
+                <Button label={t("audio.playBoth")} onClick={playBoth} />
+                <Text type="supporting" color="secondary">{t("audio.channelHint")}</Text>
+              </HStack>
+            </VStack>
+          )}
+          {mode === "stereo" && <StereoSweep isPlaying={playing === "stereo"} onToggle={toggleStereo} t={t} />}
+          {mode === "music" && (
+            <MusicPlayer
+              track={track}
+              isPlaying={playing === "music"}
+              elapsed={elapsed}
+              duration={duration}
+              onToggle={toggleMusic}
+              onSeek={seek}
+              onSelectTrack={selectTrack}
+              t={t}
+            />
+          )}
+        </VStack>
+      </Card>
+    </TestPage>
+  );
+}
