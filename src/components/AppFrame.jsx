@@ -1,54 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { DropdownMenu, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@astryxdesign/core/DropdownMenu";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
+import { LinkProvider } from "@astryxdesign/core/Link";
 import { NavIcon } from "@astryxdesign/core/NavIcon";
 import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Theme } from "@astryxdesign/core/theme";
-import {
-  Camera,
-  Gamepad2,
-  Gauge,
-  Headphones,
-  Keyboard,
-  Languages,
-  MessageSquare,
-  Mic,
-  Monitor,
-  Moon,
-  MousePointer2,
-  ScanLine,
-  Sun,
-} from "lucide-react";
-import { defaultThemeSlug, themes } from "./astryx-themes";
-import { LANGUAGES, createTranslator } from "./i18n.js";
-import { useMediaDevices } from "./lib/media.js";
-import { AudioTest } from "./tests/AudioTest.jsx";
-import { GamepadTest } from "./tests/GamepadTest.jsx";
-import { KeyboardTest } from "./tests/KeyboardTest.jsx";
-import { MicTest } from "./tests/MicTest.jsx";
-import { MouseTest } from "./tests/MouseTest.jsx";
-import { SpeedTest } from "./tests/SpeedTest.jsx";
-import { WebcamTest } from "./tests/WebcamTest.jsx";
+import { Languages, MessageSquare, Monitor, Moon, ScanLine, Sun } from "lucide-react";
+import { defaultThemeSlug, themes } from "../astryx-themes";
+import { LANGUAGES, createTranslator } from "../i18n.js";
+import { SECTIONS, TESTS } from "../lib/tests.js";
 
 const PREFS_KEY = "peripheral-lab:prefs";
-const DEFAULT_MODE = "dark";
-
-const TESTS = [
-  { id: "mic", path: "/mic/", icon: Mic, section: "media" },
-  { id: "audio", path: "/audio/", icon: Headphones, section: "media" },
-  { id: "webcam", path: "/webcam/", icon: Camera, section: "media" },
-  { id: "keyboard", path: "/keyboard/", icon: Keyboard, section: "input" },
-  { id: "mouse", path: "/mouse/", icon: MousePointer2, section: "input" },
-  { id: "gamepad", path: "/gamepad/", icon: Gamepad2, section: "input" },
-  { id: "speed", path: "/speed/", icon: Gauge, section: "network" },
-];
-const SECTIONS = ["media", "input", "network"];
+const DEFAULT_PREFS = { mode: "dark", language: "en" };
+const FEEDBACK_MAX_LENGTH = 5000;
 
 const THEME_MODES = [
   { id: "system", icon: Monitor },
@@ -56,20 +30,22 @@ const THEME_MODES = [
   { id: "dark", icon: Moon },
 ];
 
-function testFromPath() {
-  const path = window.location.pathname.toLowerCase();
-  return TESTS.find((test) => path.startsWith(test.path))?.id ?? "mic";
+const LabContext = createContext({ t: createTranslator("en"), language: "en" });
+
+/** Translator and language for the current visitor. */
+export function useLab() {
+  return useContext(LabContext);
 }
 
 function readPrefs() {
   try {
     const stored = JSON.parse(window.localStorage.getItem(PREFS_KEY) || "{}");
     return {
-      mode: THEME_MODES.some((item) => item.id === stored.mode) ? stored.mode : DEFAULT_MODE,
-      language: LANGUAGES.some((item) => item.id === stored.language) ? stored.language : "en",
+      mode: THEME_MODES.some((item) => item.id === stored.mode) ? stored.mode : DEFAULT_PREFS.mode,
+      language: LANGUAGES.some((item) => item.id === stored.language) ? stored.language : DEFAULT_PREFS.language,
     };
   } catch {
-    return { mode: DEFAULT_MODE, language: "en" };
+    return DEFAULT_PREFS;
   }
 }
 
@@ -97,7 +73,7 @@ function FeedbackDialog({ isOpen, onOpenChange, t }) {
       return;
     }
     try {
-      const response = await fetch("/feedback", {
+      const response = await fetch("/api/feedback/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text, page: window.location.pathname }),
@@ -118,6 +94,7 @@ function FeedbackDialog({ isOpen, onOpenChange, t }) {
           label={t("feedbackDialog.label")}
           isLabelHidden
           value={message}
+          maxLength={FEEDBACK_MAX_LENGTH}
           onChange={(value) => {
             setMessage(value);
             if (result?.type === "error") setResult(null);
@@ -165,54 +142,27 @@ function PreferenceMenus({ mode, onModeChange, language, onLanguageChange, t }) 
   );
 }
 
-function ActiveTest({ id, devices, t }) {
-  switch (id) {
-    case "audio":
-      return <AudioTest devices={devices.output} t={t} />;
-    case "webcam":
-      return <WebcamTest devices={devices.video} refreshDevices={devices.refresh} t={t} />;
-    case "gamepad":
-      return <GamepadTest t={t} />;
-    case "keyboard":
-      return <KeyboardTest t={t} />;
-    case "mouse":
-      return <MouseTest t={t} />;
-    case "speed":
-      return <SpeedTest t={t} />;
-    default:
-      return <MicTest devices={devices.audio} refreshDevices={devices.refresh} t={t} />;
-  }
-}
-
-export default function App() {
-  const [active, setActive] = useState(testFromPath);
-  const [prefs, setPrefs] = useState(readPrefs);
+/** Site chrome shared by every page: theme, sidebar navigation, preferences and feedback. */
+export function AppFrame({ children }) {
+  const pathname = usePathname() || "/";
+  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  const devices = useMediaDevices();
   const t = useMemo(() => createTranslator(prefs.language), [prefs.language]);
+  const lab = useMemo(() => ({ t, language: prefs.language }), [t, prefs.language]);
 
+  // Stored preferences are read after mount so the server-rendered HTML matches the first client render.
   useEffect(() => {
-    const onPop = () => setActive(testFromPath());
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    setPrefs(readPrefs());
   }, []);
 
   useEffect(() => {
-    document.title = `${t(`tests.${active}.label`)} · ${t("app.name")}`;
     document.documentElement.lang = prefs.language;
-  }, [active, prefs.language, t]);
+  }, [prefs.language]);
 
   const updatePrefs = (patch) => {
     const next = { ...prefs, ...patch };
     setPrefs(next);
     savePrefs(next);
-  };
-
-  const navigate = (event, test) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
-    event.preventDefault();
-    if (window.location.pathname !== test.path) window.history.pushState({}, "", test.path);
-    setActive(test.id);
   };
 
   const sideNav = (
@@ -221,6 +171,7 @@ export default function App() {
         <SideNavHeading
           heading={t("app.name")}
           subheading={t("app.tagline")}
+          headingHref="/"
           icon={<NavIcon icon={<Icon icon={ScanLine} size="sm" />} />}
         />
       }
@@ -247,8 +198,7 @@ export default function App() {
               label={t(`tests.${test.id}.label`)}
               icon={test.icon}
               href={test.path}
-              isSelected={active === test.id}
-              onClick={(event) => navigate(event, test)}
+              isSelected={pathname.startsWith(test.path)}
             />
           ))}
         </SideNavSection>
@@ -257,19 +207,19 @@ export default function App() {
   );
 
   return (
-    <Theme theme={themes[defaultThemeSlug]} mode={prefs.mode}>
-      <AppShell sideNav={sideNav}>
-        <Layout
-          height="fill"
-          contentWidth={960}
-          content={
-            <LayoutContent padding={8} label={t(`tests.${active}.label`)}>
-              <ActiveTest key={active} id={active} devices={devices} t={t} />
-            </LayoutContent>
-          }
-        />
-      </AppShell>
-      <FeedbackDialog isOpen={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} t={t} />
-    </Theme>
+    <LabContext.Provider value={lab}>
+      <Theme theme={themes[defaultThemeSlug]} mode={prefs.mode}>
+        <LinkProvider component={Link}>
+          <AppShell sideNav={sideNav}>
+            <Layout
+              height="fill"
+              contentWidth={960}
+              content={<LayoutContent padding={8}>{children}</LayoutContent>}
+            />
+          </AppShell>
+          <FeedbackDialog isOpen={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} t={t} />
+        </LinkProvider>
+      </Theme>
+    </LabContext.Provider>
   );
 }

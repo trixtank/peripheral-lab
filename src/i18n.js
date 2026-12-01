@@ -14,6 +14,12 @@ const en = {
     system: "System",
     howTo: "How to test",
   },
+  home: {
+    title: "Test your hardware in the browser",
+    intro:
+      "Free, instant checks for your microphone, headphones, webcam, keyboard, mouse, controller and internet connection. Nothing to install and no account needed.",
+    open: "Open test",
+  },
   tests: {
     mic: {
       label: "Microphone",

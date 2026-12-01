@@ -24,10 +24,11 @@ It includes tests for:
 
 ## Tech Stack
 
+- Next.js (App Router): every test is a pre-rendered page with its own title, description and canonical URL
 - React
-- Vite
+- Astryx design system (neutral theme)
 - Lucide React icons
-- Node.js static server with small API routes
+- API routes for feedback (`/api/feedback/`) and the upload speed test (`/api/speed-upload/`)
 
 ## Run Locally
 
@@ -37,13 +38,13 @@ Install dependencies:
 npm install
 ```
 
-Start the Vite development server:
+Start the development server:
 
 ```bash
 npm run dev
 ```
 
-Or build and run the local production server:
+Or build and run the production server:
 
 ```bash
 npm run build
@@ -58,39 +59,31 @@ http://127.0.0.1:5190/
 
 ## Available Scripts
 
-```bash
-npm run dev
-```
+- `npm run dev` starts the Next.js development server on port 5190.
+- `npm run build` builds the production site into `.next`.
+- `npm run serve` (or `npm start`) runs the production build on port 5190.
 
-Starts the Vite development server.
+## Project Layout
 
-```bash
-npm run build
-```
-
-Builds the app into the `dist` folder.
-
-```bash
-npm run serve
-```
-
-Runs `server.cjs`, which serves the built app and handles local feedback and upload speed test requests.
+- `src/app/` holds the routes: the homepage, one page per test (`[test]`), API routes, `sitemap.js` and `robots.js`.
+- `src/components/` holds the site frame (sidebar, theme and language menus, feedback dialog) and the shared test page layout.
+- `src/tests/` holds one file per hardware test.
+- `src/lib/tests.js` lists every test with its URL and search title/description. Add new tests here.
+- `src/i18n.js` holds all on-page text and translations.
 
 ## Notes
 
-- Feedback is saved locally to `feedback.txt`.
+- Feedback is saved locally to `feedback.txt` (this does not work on serverless hosting; see Deployment).
 - Browser permissions are required for microphone, webcam, audio device selection, and gamepad detection.
 - Some browsers only expose certain audio devices after microphone or camera permission is granted.
 - Gamepads usually appear after pressing a button on the controller.
 
 ## Deployment
 
-This app can be hosted as a static React app, but the feedback and upload speed test endpoints need a small backend or serverless functions if hosted online.
+Vercel runs Next.js with no extra setup; Netlify and Cloudflare also support it.
 
-Good hosting options include:
+Before going live:
 
-- Cloudflare Pages
-- Vercel
-- Netlify
-
-For a simple first launch, deploy the Vite build output and then move the `server.cjs` API behavior into the hosting platform's serverless function format.
+- Set `NEXT_PUBLIC_SITE_URL` to the public address (for example `https://example.com`) so canonical links and the sitemap point to the real domain.
+- Replace the `feedback.txt` write in `src/app/api/feedback/route.js` with a form service or database; serverless hosts cannot write to local files.
+- The upload speed test sends 2 MB samples to your own server, so it uses your hosting bandwidth.

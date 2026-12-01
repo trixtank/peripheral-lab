@@ -131,7 +131,7 @@ export function SpeedTest({ t }) {
         const payload = new Uint8Array(UPLOAD_BYTES);
         crypto.getRandomValues(payload.subarray(0, 65_536));
         const uploadStart = performance.now();
-        const response = await fetch("/speed-upload", { body: payload, method: "POST", signal });
+        const response = await fetch("/api/speed-upload/", { body: payload, method: "POST", signal });
         if (!response.ok) throw new Error("Upload endpoint failed");
         const seconds = Math.max(0.1, (performance.now() - uploadStart) / 1000);
         uploads.push((UPLOAD_BYTES * 8) / seconds / 1_000_000);
