@@ -53,7 +53,7 @@ npm run serve
 Then open:
 
 ```text
-http://127.0.0.1:4173/
+http://127.0.0.1:5190/
 ```
 
 ## Available Scripts

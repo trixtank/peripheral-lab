@@ -4,7 +4,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "dist");
 const feedbackPath = path.join(__dirname, "feedback.txt");
-const port = Number(process.env.PORT || 4173);
+const port = Number(process.env.PORT || 5190);
 const host = "127.0.0.1";
 
 const types = {
