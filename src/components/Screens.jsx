@@ -11,7 +11,7 @@ import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { ArrowRight } from "lucide-react";
 import { useMediaDevices } from "../lib/media.js";
-import { SECTIONS, TESTS } from "../lib/tests.js";
+import { TESTS } from "../lib/tests.js";
 import { useLab } from "./AppFrame.jsx";
 
 /** Loads one named export as its own chunk, so each test page only downloads its own code. */
@@ -76,27 +76,30 @@ function TestCard({ test, t }) {
   );
 }
 
-/** Landing page: what the site does and every test, grouped by device. */
+const FEATURED_TESTS = TESTS.filter((test) => test.isFeatured);
+
+/** Landing page: what the site does and the most-used tests. The sidebar lists every test. */
 export function HomeOverview() {
   const { t } = useLab();
   return (
-    <VStack gap={10}>
+    <VStack gap={8}>
       <VStack gap={3}>
         <Heading level={1} type="display-3">{t("home.title")}</Heading>
         <Text type="large" color="secondary" as="p" display="block" textWrap="pretty">
           {t("home.intro")}
         </Text>
       </VStack>
-      {SECTIONS.map((section) => (
-        <VStack key={section} gap={4}>
-          <Heading level={2}>{t(`app.sections.${section}`)}</Heading>
-          <Grid columns={{ minWidth: 240, max: 3 }} gap={4}>
-            {TESTS.filter((test) => test.section === section).map((test) => (
-              <TestCard key={test.id} test={test} t={t} />
-            ))}
-          </Grid>
-        </VStack>
-      ))}
+      <VStack gap={4}>
+        <Heading level={2}>{t("home.popular")}</Heading>
+        <Grid columns={{ minWidth: 240, max: 3 }} gap={4}>
+          {FEATURED_TESTS.map((test) => (
+            <TestCard key={test.id} test={test} t={t} />
+          ))}
+        </Grid>
+        <Text type="supporting" color="secondary">
+          {t("home.more", { count: TESTS.length - FEATURED_TESTS.length })}
+        </Text>
+      </VStack>
     </VStack>
   );
 }

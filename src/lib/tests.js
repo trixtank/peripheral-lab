@@ -31,6 +31,7 @@ export const SECTIONS = ["media", "display", "keyboard", "mouse", "gamepad", "ne
 export const TESTS = [
   {
     id: "mic",
+    isFeatured: true,
     path: "/mic/",
     section: "media",
     icon: Mic,
@@ -40,6 +41,7 @@ export const TESTS = [
   },
   {
     id: "audio",
+    isFeatured: true,
     path: "/audio/",
     section: "media",
     icon: Headphones,
@@ -49,6 +51,7 @@ export const TESTS = [
   },
   {
     id: "webcam",
+    isFeatured: true,
     path: "/webcam/",
     section: "media",
     icon: Camera,
@@ -58,6 +61,7 @@ export const TESTS = [
   },
   {
     id: "dead-pixel-test",
+    isFeatured: true,
     path: "/dead-pixel-test/",
     section: "display",
     icon: Grid3x3,
@@ -85,6 +89,7 @@ export const TESTS = [
   },
   {
     id: "keyboard",
+    isFeatured: true,
     path: "/keyboard/",
     section: "keyboard",
     icon: Keyboard,
@@ -112,6 +117,7 @@ export const TESTS = [
   },
   {
     id: "mouse",
+    isFeatured: true,
     path: "/mouse/",
     section: "mouse",
     icon: MousePointer2,
@@ -166,6 +172,7 @@ export const TESTS = [
   },
   {
     id: "gamepad",
+    isFeatured: true,
     path: "/gamepad/",
     section: "gamepad",
     icon: Gamepad2,
@@ -184,6 +191,7 @@ export const TESTS = [
   },
   {
     id: "speed",
+    isFeatured: true,
     path: "/speed/",
     section: "network",
     icon: Gauge,

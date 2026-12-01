@@ -35,6 +35,11 @@ describe("test catalog", () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it("features a short list of core tests on the homepage", () => {
+    const featured = TESTS.filter((test) => test.isFeatured).map((test) => test.id);
+    expect(featured).toEqual(["mic", "audio", "webcam", "dead-pixel-test", "keyboard", "mouse", "gamepad", "speed"]);
+  });
+
   it("looks tests up by id", () => {
     expect(getTest("mic")?.path).toBe("/mic/");
     expect(getTest("does-not-exist")).toBeUndefined();

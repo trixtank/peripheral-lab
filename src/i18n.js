@@ -26,6 +26,8 @@ const en = {
     intro:
       "Free, instant checks for your microphone, headphones, webcam, monitor, keyboard, mouse, controller and internet connection. Find dead pixels, double-clicking mice, chattering keys and stick drift. Nothing to install and no account needed.",
     open: "Open test",
+    popular: "Popular tests",
+    more: "{count} more tests, including double-click, key chatter, DPI, polling rate and stick drift, are in the menu.",
   },
   tests: {
     mic: {

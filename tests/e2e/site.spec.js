@@ -37,12 +37,13 @@ test.describe("every page", () => {
     });
   }
 
-  test("the homepage links to every test", async ({ page }) => {
+  test("the homepage shows the popular tests and the sidebar lists them all", async ({ page }) => {
     await open(page, "/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("home.title"));
-    await expect(page.getByRole("link", { name: t("home.open") })).toHaveCount(TESTS.length);
+    const featured = TESTS.filter((definition) => definition.isFeatured);
+    await expect(page.getByRole("link", { name: t("home.open") })).toHaveCount(featured.length);
     for (const definition of TESTS) {
-      await expect(page.locator(`a[href="${definition.path}"]`).first()).toBeAttached();
+      await expect(page.getByRole("navigation").locator(`a[href="${definition.path}"]`)).toHaveCount(1);
     }
   });
 
