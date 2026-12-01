@@ -28,48 +28,121 @@
 
 /* ---------- Speakers ---------- */
 
-.channel-glyph {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-full);
-  border: 2px solid var(--color-border-emphasized);
-  background: var(--color-background-card);
-  color: var(--color-text-primary);
-  font-family: var(--font-family-heading);
-  font-size: 28px;
-  font-weight: 700;
+.audio-art {
+  width: min(440px, 100%);
+  height: auto;
+  overflow: visible;
 }
 
-.channel-glyph.is-playing {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  animation: lab-pulse 0.9s var(--ease-standard) infinite;
+/* Headphones */
+.hp-band,
+.hp-band-inner {
+  fill: none;
+  stroke-linecap: round;
 }
 
-.sweep-track {
-  position: relative;
-  display: block;
-  height: 12px;
-  border-radius: var(--radius-full);
-  background: var(--color-background-muted);
+.hp-band {
+  stroke: var(--color-border-emphasized);
+  stroke-width: 16;
 }
 
-.sweep-track i {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 28px;
-  height: 28px;
-  margin-top: -14px;
-  border-radius: var(--radius-full);
-  background: var(--color-border-emphasized);
+.hp-band-inner {
+  stroke: var(--color-background-muted);
+  stroke-width: 6;
 }
 
-.sweep-track.is-playing i {
-  background: var(--color-accent);
+.hp-cup {
+  fill: var(--color-background-card);
+  stroke: var(--color-border-emphasized);
+  stroke-width: 4;
+  transition: fill var(--duration-fast) var(--ease-standard), stroke var(--duration-fast) var(--ease-standard);
+}
+
+.hp-cup.is-active {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+}
+
+.hp-cushion {
+  fill: var(--color-background-muted);
+  stroke: var(--color-border-emphasized);
+  stroke-width: 3;
+}
+
+.hp-letter,
+.spk-letter {
+  fill: var(--color-text-primary);
+  font: 700 26px var(--font-family-heading);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.hp-cup.is-active + .hp-cushion + .hp-letter {
+  fill: var(--color-on-accent);
+}
+
+.sound-waves path {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.sound-waves.is-active path {
+  animation: lab-wave 0.9s var(--ease-standard) infinite;
+}
+
+.sound-waves.is-active path:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.sound-waves.is-active path:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* Speakers */
+.spk-body {
+  fill: var(--color-background-card);
+  stroke: var(--color-border-emphasized);
+  stroke-width: 4;
+}
+
+.spk-tweeter,
+.spk-woofer {
+  fill: var(--color-background-muted);
+  stroke: var(--color-border-emphasized);
+  stroke-width: 3;
+}
+
+.spk-dust {
+  fill: var(--color-border-emphasized);
+}
+
+/* The sweep pans left -> right -> left every 1.8s, so each speaker peaks half a cycle apart. */
+.spk.is-playing .spk-woofer,
+.spk.is-playing .spk-tweeter {
+  animation: lab-speaker 1.8s ease-in-out infinite;
+}
+
+.spk-right.is-playing .spk-woofer,
+.spk-right.is-playing .spk-tweeter {
+  animation-delay: -0.9s;
+}
+
+.sweep-line {
+  stroke: var(--color-border);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 2 12;
+}
+
+.sweep-dot {
+  fill: var(--color-border-emphasized);
+}
+
+.sweep-dot.is-playing {
+  fill: var(--color-accent);
   animation: lab-sweep 1.8s ease-in-out infinite;
 }
 
@@ -314,21 +387,48 @@
 }
 
 .mouse-art {
-  width: min(520px, 100%);
+  width: min(300px, 100%);
   height: auto;
 }
 
 .mouse-shell {
   fill: var(--color-background-muted);
   stroke: var(--color-border-emphasized);
-  stroke-width: 3;
+  stroke-width: 4;
 }
 
 .mouse-part {
   fill: var(--color-background-card);
   stroke: var(--color-border-emphasized);
-  stroke-width: 2.5;
+  stroke-width: 3;
+  stroke-linejoin: round;
   transition: fill var(--duration-fast) var(--ease-standard);
+}
+
+.mouse-ridges {
+  stroke: var(--color-border-emphasized);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.mouse-label,
+.mouse-side-label {
+  fill: var(--color-text-secondary);
+  font-family: var(--font-family-heading);
+  pointer-events: none;
+}
+
+.mouse-label {
+  font-size: 28px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.mouse-side-label {
+  font-size: 14px;
+  font-weight: 600;
+  text-anchor: end;
 }
 
 .mouse-part.is-tested {
@@ -341,8 +441,8 @@
 
 .mouse-line {
   fill: none;
-  stroke: var(--color-border-emphasized);
-  stroke-width: 2.5;
+  stroke: var(--color-border);
+  stroke-width: 3;
   stroke-linecap: round;
 }
 
@@ -365,25 +465,49 @@
 
 /* ---------- Motion ---------- */
 
-@keyframes lab-pulse {
+@keyframes lab-wave {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes lab-speaker {
+  0%,
+  100% {
+    fill: var(--color-accent);
+    stroke: var(--color-accent);
+  }
   50% {
-    transform: scale(1.06);
+    fill: var(--color-background-muted);
+    stroke: var(--color-border-emphasized);
   }
 }
 
 @keyframes lab-sweep {
   0%,
   100% {
-    left: 0;
+    transform: translateX(0);
   }
   50% {
-    left: calc(100% - 28px);
+    transform: translateX(144px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .channel-glyph.is-playing,
-  .sweep-track.is-playing i {
+  .sound-waves.is-active path {
+    animation: none;
+    opacity: 1;
+  }
+
+  .spk.is-playing .spk-woofer,
+  .spk.is-playing .spk-tweeter,
+  .sweep-dot.is-playing {
     animation: none;
   }
 }

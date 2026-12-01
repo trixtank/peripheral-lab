@@ -14,6 +14,7 @@ import {
   Camera,
   Gamepad2,
   Gauge,
+  Headphones,
   Keyboard,
   Languages,
   MessageSquare,
@@ -23,7 +24,6 @@ import {
   MousePointer2,
   ScanLine,
   Sun,
-  Volume2,
 } from "lucide-react";
 import { defaultThemeSlug, themes } from "./astryx-themes";
 import { LANGUAGES, createTranslator } from "./i18n.js";
@@ -37,10 +37,11 @@ import { SpeedTest } from "./tests/SpeedTest.jsx";
 import { WebcamTest } from "./tests/WebcamTest.jsx";
 
 const PREFS_KEY = "peripheral-lab:prefs";
+const DEFAULT_MODE = "dark";
 
 const TESTS = [
   { id: "mic", path: "/mic/", icon: Mic, section: "media" },
-  { id: "audio", path: "/audio/", icon: Volume2, section: "media" },
+  { id: "audio", path: "/audio/", icon: Headphones, section: "media" },
   { id: "webcam", path: "/webcam/", icon: Camera, section: "media" },
   { id: "keyboard", path: "/keyboard/", icon: Keyboard, section: "input" },
   { id: "mouse", path: "/mouse/", icon: MousePointer2, section: "input" },
@@ -64,11 +65,11 @@ function readPrefs() {
   try {
     const stored = JSON.parse(window.localStorage.getItem(PREFS_KEY) || "{}");
     return {
-      mode: THEME_MODES.some((item) => item.id === stored.mode) ? stored.mode : "system",
+      mode: THEME_MODES.some((item) => item.id === stored.mode) ? stored.mode : DEFAULT_MODE,
       language: LANGUAGES.some((item) => item.id === stored.language) ? stored.language : "en",
     };
   } catch {
-    return { mode: "system", language: "en" };
+    return { mode: DEFAULT_MODE, language: "en" };
   }
 }
 

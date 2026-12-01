@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
-import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -10,7 +9,7 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { Slider } from "@astryxdesign/core/Slider";
 import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
-import { Music, Pause, Play, Square, Volume2 } from "lucide-react";
+import { Headphones, Music, Pause, Play, Square } from "lucide-react";
 import { TestPage } from "../components/TestPage.jsx";
 import { MUSIC_TRACKS, createToneUrl, formatTime } from "../lib/audio.js";
 import { deviceOptions } from "../lib/media.js";
@@ -24,38 +23,61 @@ async function routeToOutput(audio, deviceId) {
   }
 }
 
-function ChannelTile({ side, isPlaying, onToggle, t }) {
-  const sideName = t(`audio.${side}`);
+function SoundWaves({ side, isActive }) {
+  const flip = side === "right" ? "scale(-1 1)" : undefined;
   return (
-    <Card variant={isPlaying ? "blue" : "muted"} padding={5}>
-      <VStack gap={4} hAlign="center">
-        <span className={isPlaying ? "channel-glyph is-playing" : "channel-glyph"} aria-hidden="true">
-          {side === "left" ? "L" : "R"}
-        </span>
-        <Heading level={3} justify="center">{t("audio.channel", { side: sideName })}</Heading>
-        <Button
-          variant={isPlaying ? "primary" : "secondary"}
-          label={isPlaying ? t("audio.stop") : t("audio.play")}
-          icon={<Icon icon={isPlaying ? Square : Play} />}
-          onClick={onToggle}
-        />
-      </VStack>
-    </Card>
+    <g className={isActive ? "sound-waves is-active" : "sound-waves"} transform={flip}>
+      <path d="M-14 -22 Q-26 0 -14 22" />
+      <path d="M-30 -36 Q-48 0 -30 36" />
+      <path d="M-46 -50 Q-70 0 -46 50" />
+    </g>
+  );
+}
+
+/** Headphones whose left or right ear cup lights up, with sound waves, while that channel plays. */
+function HeadphonesArt({ playing, label }) {
+  const cup = (side) => (playing === side ? "hp-cup is-active" : "hp-cup");
+  return (
+    <svg className="audio-art" viewBox="0 0 440 300" role="img" aria-label={label}>
+      <path className="hp-band" d="M108 196 V150 C108 82 156 36 220 36 C284 36 332 82 332 150 V196" />
+      <path className="hp-band-inner" d="M124 170 V150 C124 94 166 54 220 54 C274 54 316 94 316 150 V170" />
+      <g transform="translate(78 220)">
+        <SoundWaves side="left" isActive={playing === "left"} />
+      </g>
+      <g transform="translate(362 220)">
+        <SoundWaves side="right" isActive={playing === "right"} />
+      </g>
+      <rect className={cup("left")} x="78" y="164" width="68" height="112" rx="30" />
+      <rect className="hp-cushion" x="132" y="176" width="22" height="88" rx="11" />
+      <text className="hp-letter" x="108" y="231">L</text>
+      <rect className={cup("right")} x="294" y="164" width="68" height="112" rx="30" />
+      <rect className="hp-cushion" x="286" y="176" width="22" height="88" rx="11" />
+      <text className="hp-letter" x="330" y="231">R</text>
+    </svg>
+  );
+}
+
+function SpeakerBox({ x, side, isPlaying }) {
+  return (
+    <g className={isPlaying ? `spk spk-${side} is-playing` : `spk spk-${side}`}>
+      <rect className="spk-body" x={x} y="48" width="104" height="176" rx="14" />
+      <circle className="spk-tweeter" cx={x + 52} cy="92" r="16" />
+      <circle className="spk-woofer" cx={x + 52} cy="164" r="36" />
+      <circle className="spk-dust" cx={x + 52} cy="164" r="12" />
+      <text className="spk-letter" x={x + 52} y="254">{side === "left" ? "L" : "R"}</text>
+    </g>
   );
 }
 
 function StereoSweep({ isPlaying, onToggle, t }) {
   return (
     <VStack gap={5} hAlign="center">
-      <HStack gap={4} vAlign="center" width="100%">
-        <span className="channel-glyph" aria-hidden="true">L</span>
-        <StackItem size="fill">
-          <span className={isPlaying ? "sweep-track is-playing" : "sweep-track"} aria-hidden="true">
-            <i />
-          </span>
-        </StackItem>
-        <span className="channel-glyph" aria-hidden="true">R</span>
-      </HStack>
+      <svg className="audio-art" viewBox="0 0 440 270" role="img" aria-label={t("audio.speakers")}>
+        <SpeakerBox x={20} side="left" isPlaying={isPlaying} />
+        <SpeakerBox x={316} side="right" isPlaying={isPlaying} />
+        <line className="sweep-line" x1="148" y1="136" x2="292" y2="136" />
+        <circle className={isPlaying ? "sweep-dot is-playing" : "sweep-dot"} cx="148" cy="136" r="12" />
+      </svg>
       <Button
         variant="primary"
         label={isPlaying ? t("audio.stop") : t("audio.playStereo")}
@@ -255,7 +277,7 @@ export function AudioTest({ devices, t }) {
 
   return (
     <TestPage
-      icon={Volume2}
+      icon={Headphones}
       title={t("tests.audio.label")}
       description={t("tests.audio.does")}
       instructions={t("tests.audio.instructions")}
@@ -281,15 +303,24 @@ export function AudioTest({ devices, t }) {
           </SegmentedControl>
 
           {mode === "leftRight" && (
-            <VStack gap={4}>
-              <Grid columns={{ minWidth: 120, max: 2 }} gap={4}>
-                <ChannelTile side="left" isPlaying={playing === "left"} onToggle={() => toggleChannel("left")} t={t} />
-                <ChannelTile side="right" isPlaying={playing === "right"} onToggle={() => toggleChannel("right")} t={t} />
-              </Grid>
-              <HStack gap={3} vAlign="center" wrap="wrap">
-                <Button label={t("audio.playBoth")} onClick={playBoth} />
-                <Text type="supporting" color="secondary">{t("audio.channelHint")}</Text>
+            <VStack gap={5} hAlign="center">
+              <HeadphonesArt playing={playing} label={t("audio.headphones")} />
+              <HStack gap={2} hAlign="center" wrap="wrap">
+                <Button
+                  variant={playing === "left" ? "primary" : "secondary"}
+                  label={playing === "left" ? t("audio.stop") : t("audio.playLeft")}
+                  icon={<Icon icon={playing === "left" ? Square : Play} />}
+                  onClick={() => toggleChannel("left")}
+                />
+                <Button variant="ghost" label={t("audio.playBoth")} onClick={playBoth} />
+                <Button
+                  variant={playing === "right" ? "primary" : "secondary"}
+                  label={playing === "right" ? t("audio.stop") : t("audio.playRight")}
+                  icon={<Icon icon={playing === "right" ? Square : Play} />}
+                  onClick={() => toggleChannel("right")}
+                />
               </HStack>
+              <Text type="supporting" color="secondary" justify="center">{t("audio.channelHint")}</Text>
             </VStack>
           )}
           {mode === "stereo" && <StereoSweep isPlaying={playing === "stereo"} onToggle={toggleStereo} t={t} />}

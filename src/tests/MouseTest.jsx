@@ -28,39 +28,33 @@ function part(base, isActive, isTested) {
   return base;
 }
 
+/** Top-down mouse: each part lights up while pressed and stays tinted once tested. */
 function MouseDiagram({ pressed, tested, wheel }) {
+  const isWheelActive = pressed.has(1) || Boolean(wheel);
+  const isWheelTested = tested.has(1) || tested.has("wheel");
   return (
-    <svg className="mouse-art" viewBox="80 100 610 450" role="img" aria-label="Mouse diagram">
+    <svg className="mouse-art" viewBox="-50 0 400 440" role="img" aria-label="Mouse diagram">
       <path
         className="mouse-shell"
-        d="M108 348 C193 223 316 126 434 120 C539 114 629 178 658 279 C679 351 646 405 577 440 C505 476 437 518 367 535 C312 526 252 510 188 489 C158 462 134 435 118 410 C110 387 107 366 108 348 Z"
+        d="M150 18 C226 18 264 80 264 172 V300 C264 372 216 422 150 422 C84 422 36 372 36 300 V172 C36 80 74 18 150 18 Z"
       />
-      <path
-        className={part("mouse-part", pressed.has(0), tested.has(0))}
-        d="M111 348 C176 245 269 164 354 136 C396 123 440 122 460 137 C470 145 468 156 453 165 C407 192 370 232 337 288 L246 426 C222 439 195 448 165 452 C142 436 126 421 118 410 C110 387 107 366 111 348 Z"
-      />
-      <path
-        className={part("mouse-part", pressed.has(2), tested.has(2))}
-        d="M460 137 C542 141 614 197 642 279 C624 318 586 374 527 431 C490 454 452 477 413 497 C384 493 354 487 323 478 C333 392 337 321 337 288 C376 220 414 176 460 137 Z"
-      />
-      <path
-        className={part("mouse-part", pressed.has(1) || Boolean(wheel), tested.has(1) || tested.has("wheel"))}
-        d="M230 375 C230 331 264 295 302 292 C323 309 322 349 297 384 C270 421 239 415 230 375 Z"
-      />
-      <path
-        className={part("mouse-part", pressed.has(3), tested.has(3))}
-        d="M472 453 C486 415 501 382 518 354 L534 364 C520 402 504 436 486 467 C481 464 476 459 472 453 Z"
-      />
-      <path
-        className={part("mouse-part", pressed.has(4), tested.has(4))}
-        d="M522 344 C539 303 558 270 578 240 L594 251 C578 286 559 322 537 360 Z"
-      />
-      <path className="mouse-line" d="M461 137 C414 174 376 220 337 288" />
-      <path className="mouse-line" d="M165 452 C194 467 258 488 365 533" />
-      <path className="mouse-line" d="M323 478 C391 466 459 450 526 433" />
-      <path className="mouse-line" d="M245 428 C263 454 292 471 323 478" />
-      <path className={wheel === "up" ? "mouse-arrow is-active" : "mouse-arrow"} d="M178 430 L226 368 L240 379 L192 441 L217 447 L154 486 L170 414 Z" />
-      <path className={wheel === "down" ? "mouse-arrow is-active" : "mouse-arrow"} d="M322 291 L284 349 L270 339 L308 280 L285 276 L346 240 L334 308 Z" />
+      <path className={part("mouse-part", pressed.has(0), tested.has(0))} d="M145 22 C80 26 42 84 41 168 V194 H145 Z" />
+      <path className={part("mouse-part", pressed.has(2), tested.has(2))} d="M155 22 C220 26 258 84 259 168 V194 H155 Z" />
+      <text className="mouse-label" x="98" y="128">L</text>
+      <text className="mouse-label" x="202" y="128">R</text>
+
+      <rect className={part("mouse-part", isWheelActive, isWheelTested)} x="134" y="58" width="32" height="76" rx="16" />
+      <path className="mouse-ridges" d="M142 80 H158 M142 92 H158 M142 104 H158 M142 116 H158" />
+
+      <rect className={part("mouse-part", pressed.has(4), tested.has(4))} x="24" y="214" width="16" height="50" rx="8" />
+      <rect className={part("mouse-part", pressed.has(3), tested.has(3))} x="24" y="272" width="16" height="50" rx="8" />
+      <text className="mouse-side-label" x="14" y="244">Fwd</text>
+      <text className="mouse-side-label" x="14" y="302">Back</text>
+
+      <path className="mouse-line" d="M118 370 Q150 384 182 370" />
+
+      <path className={wheel === "up" ? "mouse-arrow is-active" : "mouse-arrow"} d="M302 66 L322 92 H282 Z" />
+      <path className={wheel === "down" ? "mouse-arrow is-active" : "mouse-arrow"} d="M302 126 L322 100 H282 Z" />
     </svg>
   );
 }
