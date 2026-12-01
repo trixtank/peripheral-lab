@@ -40,6 +40,37 @@ async function timedFetch(url, timeout, signal) {
   }
 }
 
+const UPLOAD_TIMEOUT_MS = 8000;
+
+// Uploads go to Cloudflare so this site's hosting carries no speed-test traffic. The site's own
+// endpoint is only a fallback for networks that block Cloudflare.
+const UPLOAD_TARGETS = [
+  { name: "Cloudflare", url: () => `https://speed.cloudflare.com/__up?cachebust=${Date.now()}` },
+  { name: "This site", url: () => "/api/speed-upload/" },
+];
+
+/**
+ * Sends one upload sample, trying targets from `startIndex` on.
+ * @returns {Promise<{ seconds: number, index: number }>} Transfer time and the target that worked.
+ */
+async function sendUploadSample(payload, signal, startIndex) {
+  for (let index = startIndex; index < UPLOAD_TARGETS.length; index += 1) {
+    const started = performance.now();
+    try {
+      const response = await fetch(UPLOAD_TARGETS[index].url(), {
+        method: "POST",
+        body: payload,
+        cache: "no-store",
+        signal: AbortSignal.any([signal, AbortSignal.timeout(UPLOAD_TIMEOUT_MS)]),
+      });
+      if (response.ok) return { seconds: Math.max(0.1, (performance.now() - started) / 1000), index };
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+  }
+  throw new Error("Upload endpoint unavailable");
+}
+
 async function fetchDownloadSource(signal) {
   for (const source of DOWNLOAD_SOURCES) {
     try {
@@ -133,14 +164,13 @@ export function SpeedTest({ t }) {
       }
 
       update({ phase: "uploading", progress: 74 });
+      let uploadTarget = 0;
       while (performance.now() - startedAt < TEST_MS) {
         const payload = new Uint8Array(UPLOAD_BYTES);
         crypto.getRandomValues(payload.subarray(0, 65_536));
-        const uploadStart = performance.now();
-        const response = await fetch("/api/speed-upload/", { body: payload, method: "POST", signal });
-        if (!response.ok) throw new Error("Upload endpoint failed");
-        const seconds = Math.max(0.1, (performance.now() - uploadStart) / 1000);
-        uploads.push((UPLOAD_BYTES * 8) / seconds / 1_000_000);
+        const sample = await sendUploadSample(payload, signal, uploadTarget);
+        uploadTarget = sample.index; // Stick with whichever target worked.
+        uploads.push((UPLOAD_BYTES * 8) / sample.seconds / 1_000_000);
         update({
           upload: average(uploads).toFixed(1),
           samples: downloads.length + uploads.length,

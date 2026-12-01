@@ -102,5 +102,5 @@ Before going live:
 - Set `NEXT_PUBLIC_SITE_URL` to the public address (for example `https://example.com`) so canonical links and the sitemap point to the real domain.
 - Replace the `feedback.jsonl` write in `src/app/api/feedback/route.js` with a form service or database; serverless hosts cannot write to local files.
 - The rate limits are kept in memory per server instance. On serverless hosting, move them to a shared store (for example Upstash Redis) for a strict limit.
-- The upload speed test sends 2 MB samples to your own server, so it uses your hosting bandwidth.
+- The speed test downloads from and uploads to Cloudflare (`speed.cloudflare.com`), so it uses none of your hosting bandwidth. Your own `/api/speed-upload/` is only a fallback for networks that block Cloudflare.
 - Add `Strict-Transport-Security` to the headers in `next.config.mjs` once the site is served over HTTPS.

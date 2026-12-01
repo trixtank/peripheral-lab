@@ -178,6 +178,47 @@ test.describe("display tests", () => {
   });
 });
 
+test.describe("speed test", () => {
+  /** Answers Cloudflare's endpoints locally so the test sends no real traffic and runs at a known speed. */
+  async function fakeCloudflare(page, { isUploadBlocked = false } = {}) {
+    const calls = { cloudflareUploads: 0, siteUploads: 0 };
+    await page.route("https://speed.cloudflare.com/__down**", (route) =>
+      route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: Buffer.alloc(200_000) }),
+    );
+    await page.route("https://speed.cloudflare.com/__up**", (route) => {
+      calls.cloudflareUploads += 1;
+      if (isUploadBlocked) return route.abort("blockedbyclient");
+      return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: "" });
+    });
+    await page.route("**/api/speed-upload/", (route) => {
+      calls.siteUploads += 1;
+      return route.fulfill({ status: 200, contentType: "application/json", body: '{"bytes":2000000}' });
+    });
+    return calls;
+  }
+
+  test("uploads go to Cloudflare, not this site", async ({ page }) => {
+    test.setTimeout(45_000);
+    const calls = await fakeCloudflare(page);
+    await open(page, "/speed/");
+    await page.getByRole("button", { name: t("speed.start") }).click();
+    await expect(page.getByText(t("status.complete"))).toBeVisible({ timeout: 30_000 });
+    expect(calls.cloudflareUploads).toBeGreaterThan(0);
+    expect(calls.siteUploads).toBe(0);
+  });
+
+  test("falls back to this site when Cloudflare uploads are blocked", async ({ page }) => {
+    test.setTimeout(45_000);
+    const calls = await fakeCloudflare(page, { isUploadBlocked: true });
+    await open(page, "/speed/");
+    await page.getByRole("button", { name: t("speed.start") }).click();
+    await expect(page.getByText(t("status.complete"))).toBeVisible({ timeout: 30_000 });
+    // Cloudflare is tried once; after the fallback works, the run sticks with it.
+    expect(calls.cloudflareUploads).toBe(1);
+    expect(calls.siteUploads).toBeGreaterThan(0);
+  });
+});
+
 test.describe("audio test", () => {
   test("playing a channel lights that ear cup and Stop ends it", async ({ page }) => {
     await open(page, "/audio/");
