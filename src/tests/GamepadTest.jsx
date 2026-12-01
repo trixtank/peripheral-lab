@@ -8,8 +8,11 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
-import { Gamepad2 } from "lucide-react";
-import { TestPage } from "../components/TestPage.jsx";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Gamepad2, Play } from "lucide-react";
+import { TestPage, testPageProps } from "../components/TestPage.jsx";
+import { testHeading } from "../i18n.js";
 
 const PRESS_THRESHOLD = 0.55;
 const STICK_TRAVEL = 28;
@@ -206,7 +209,7 @@ export function GamepadTest({ t }) {
   return (
     <TestPage
       icon={Gamepad2}
-      title={t("tests.gamepad.label")}
+      title={testHeading(t, "gamepad")}
       description={t("tests.gamepad.does")}
       instructions={t("tests.gamepad.instructions")}
       howToLabel={t("app.howTo")}
@@ -224,12 +227,143 @@ export function GamepadTest({ t }) {
           />
         ))
       ) : (
-        <Card padding={10}>
-          <EmptyState
-            icon={<Icon icon={Gamepad2} size="lg" />}
-            title={t("gamepad.emptyTitle")}
-            description={t("gamepad.emptyBody")}
-          />
+        <NoController t={t} />
+      )}
+    </TestPage>
+  );
+}
+
+function NoController({ t }) {
+  return (
+    <Card padding={10}>
+      <EmptyState icon={<Icon icon={Gamepad2} size="lg" />} title={t("gamepad.emptyTitle")} description={t("gamepad.emptyBody")} />
+    </Card>
+  );
+}
+
+/* ------------------------------ Stick drift ------------------------------ */
+
+const DEADZONES = [0.05, 0.1, 0.15];
+const DRIFT_MEASURE_MS = 5000;
+const NO_DRIFT_LIMIT = 0.03;
+const PLOT_RADIUS = 60;
+
+function stickMagnitude(x, y) {
+  return Math.hypot(x, y);
+}
+
+function driftLevel(peak, deadzone) {
+  if (peak < NO_DRIFT_LIMIT) return "noDrift";
+  if (peak < deadzone) return "withinDeadzone";
+  return "drift";
+}
+
+function StickPlot({ label, x, y, deadzone, peak, t }) {
+  const magnitude = stickMagnitude(x, y);
+  const level = peak === null ? null : driftLevel(peak, deadzone);
+  return (
+    <Card variant="muted" padding={5}>
+      <VStack gap={3} hAlign="center">
+        <Text type="label">{label}</Text>
+        <svg className="stick-plot" viewBox="-70 -70 140 140" role="img" aria-label={label}>
+          <circle className="stick-ring" r={PLOT_RADIUS} />
+          <circle className="stick-deadzone" r={PLOT_RADIUS * deadzone} />
+          <path className="stick-cross" d="M-60 0 H60 M0 -60 V60" />
+          {peak !== null && peak > 0 && <circle className="stick-peak" r={Math.min(PLOT_RADIUS, PLOT_RADIUS * peak)} />}
+          <circle className={magnitude > deadzone ? "stick-pos is-bad" : "stick-pos"} cx={x * PLOT_RADIUS} cy={y * PLOT_RADIUS} r="6" />
+        </svg>
+        <MetadataList orientation="horizontal">
+          <MetadataListItem label={t("stickDrift.resting")}>{magnitude.toFixed(3)}</MetadataListItem>
+          <MetadataListItem label={t("stickDrift.peak")}>{peak === null ? "—" : peak.toFixed(3)}</MetadataListItem>
+        </MetadataList>
+        {level && (
+          <span className={level === "drift" ? "chip is-bad" : "chip is-good"}>{t(`stickDrift.${level}`)}</span>
+        )}
+      </VStack>
+    </Card>
+  );
+}
+
+export function StickDriftTest({ t }) {
+  const [axes, setAxes] = useState(null);
+  const [deadzone, setDeadzone] = useState(0.1);
+  const [phase, setPhase] = useState("idle");
+  const [progress, setProgress] = useState(0);
+  const [peaks, setPeaks] = useState({ left: null, right: null });
+  const runRef = useRef({ isRunning: false, startedAt: 0, left: 0, right: 0 });
+
+  useEffect(() => {
+    let frame = 0;
+    const run = runRef.current;
+    const poll = () => {
+      const pad = readPads()[0];
+      if (pad) {
+        const next = [axis(pad, 0), axis(pad, 1), axis(pad, 2), axis(pad, 3)];
+        setAxes(next);
+        if (run.isRunning) {
+          run.left = Math.max(run.left, stickMagnitude(next[0], next[1]));
+          run.right = Math.max(run.right, stickMagnitude(next[2], next[3]));
+          const elapsed = performance.now() - run.startedAt;
+          setProgress(Math.min(100, (elapsed / DRIFT_MEASURE_MS) * 100));
+          if (elapsed >= DRIFT_MEASURE_MS) {
+            run.isRunning = false;
+            setPeaks({ left: run.left, right: run.right });
+            setPhase("done");
+          }
+        }
+      } else {
+        setAxes((current) => (current === null ? current : null));
+      }
+      frame = requestAnimationFrame(poll);
+    };
+    poll();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const start = () => {
+    Object.assign(runRef.current, { isRunning: true, startedAt: performance.now(), left: 0, right: 0 });
+    setPeaks({ left: null, right: null });
+    setProgress(0);
+    setPhase("measuring");
+  };
+
+  const hasDrift =
+    phase === "done" && [peaks.left, peaks.right].some((peak) => driftLevel(peak, deadzone) === "drift");
+  const status = !axes
+    ? { label: t("status.notDetected"), tone: "neutral" }
+    : phase === "measuring"
+      ? { label: t("checks.measuring"), tone: "working" }
+      : phase === "done"
+        ? { label: t(hasDrift ? "checks.issues" : "checks.pass"), tone: hasDrift ? "warn" : "ok" }
+        : { label: t("status.detected"), tone: "ok" };
+
+  return (
+    <TestPage {...testPageProps("stick-drift-test", t)} status={status}>
+      {!axes ? (
+        <NoController t={t} />
+      ) : (
+        <Card padding={6}>
+          <VStack gap={5}>
+            <HStack gap={4} hAlign="between" vAlign="center" wrap="wrap">
+              <SegmentedControl label={t("stickDrift.deadzone")} value={String(deadzone)} onChange={(value) => setDeadzone(Number(value))}>
+                {DEADZONES.map((value) => (
+                  <SegmentedControlItem key={value} value={String(value)} label={`${Math.round(value * 100)}%`} />
+                ))}
+              </SegmentedControl>
+              <Button
+                variant="primary"
+                label={t("stickDrift.measure")}
+                icon={<Icon icon={Play} />}
+                isDisabled={phase === "measuring"}
+                onClick={start}
+              />
+            </HStack>
+            {phase === "measuring" && <ProgressBar label={t("checks.measuring")} value={progress} hasValueLabel />}
+            <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
+              <StickPlot label={t("stickDrift.leftStick")} x={axes[0]} y={axes[1]} deadzone={deadzone} peak={peaks.left} t={t} />
+              <StickPlot label={t("stickDrift.rightStick")} x={axes[2]} y={axes[3]} deadzone={deadzone} peak={peaks.right} t={t} />
+            </Grid>
+          </VStack>
         </Card>
       )}
     </TestPage>

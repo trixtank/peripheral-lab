@@ -5,7 +5,14 @@ const en = {
   app: {
     name: "Peripheral Lab",
     tagline: "Hardware test bench",
-    sections: { media: "Audio & video", input: "Input devices", network: "Network" },
+    sections: {
+      media: "Audio & video",
+      display: "Display",
+      keyboard: "Keyboard",
+      mouse: "Mouse",
+      gamepad: "Gamepad",
+      network: "Network",
+    },
     feedback: "Send feedback",
     theme: "Theme",
     language: "Language",
@@ -17,44 +24,117 @@ const en = {
   home: {
     title: "Test your hardware in the browser",
     intro:
-      "Free, instant checks for your microphone, headphones, webcam, keyboard, mouse, controller and internet connection. Nothing to install and no account needed.",
+      "Free, instant checks for your microphone, headphones, webcam, monitor, keyboard, mouse, controller and internet connection. Find dead pixels, double-clicking mice, chattering keys and stick drift. Nothing to install and no account needed.",
     open: "Open test",
   },
   tests: {
     mic: {
       label: "Microphone",
+      heading: "Microphone test",
       does: "Checks that your microphone is detected, picks up sound, and records a clear sample.",
       instructions: "Allow microphone access, choose the input you want to test, speak, then record a short sample and play it back.",
     },
     audio: {
       label: "Audio",
+      heading: "Audio test",
       does: "Checks headphone and speaker output, left/right channel routing, and stereo balance.",
       instructions: "Choose an output, play each channel and confirm it comes from the correct side, then try the stereo sweep or a music track.",
     },
     webcam: {
       label: "Webcam",
+      heading: "Webcam test",
       does: "Checks that your camera is detected and can stream a live preview.",
       instructions: "Allow camera access, choose the camera you want to test, and confirm the preview is sharp and correctly framed.",
     },
     gamepad: {
       label: "Gamepad",
+      heading: "Gamepad tester",
       does: "Checks controller detection, every button, both sticks, and vibration.",
       instructions: "Connect a controller and press any button so the browser detects it, then test every button and stick.",
     },
     keyboard: {
       label: "Keyboard",
+      heading: "Keyboard tester",
       does: "Checks that every key registers, including modifiers and key repeat.",
       instructions: "Click the keyboard below, then press keys across your keyboard. Keys you have tested stay highlighted.",
     },
     mouse: {
       label: "Mouse",
+      heading: "Mouse tester",
       does: "Checks mouse buttons, pointer movement, scrolling, double-click, and drag.",
       instructions: "Move inside the test area, press each button, scroll the wheel, double-click, and drag.",
     },
     speed: {
       label: "Internet speed",
+      heading: "Internet speed test",
       does: "Measures latency plus average download and upload speed.",
       instructions: "Pause large downloads or streams, start the test, and wait about 15 seconds for all three results.",
+    },
+    "dead-pixel-test": {
+      label: "Dead pixels",
+      heading: "Dead pixel test",
+      does: "Fills your screen with solid colors so dead, stuck or hot pixels stand out.",
+      instructions: "Wipe your screen, start the test, and look closely at each color. Click or press the arrow keys to change color, and Esc to exit.",
+    },
+    "refresh-rate-test": {
+      label: "Refresh rate",
+      heading: "Refresh rate test",
+      does: "Measures your display's real refresh rate in Hz.",
+      instructions: "Keep this tab in front and wait a few seconds for the reading to settle. On a laptop, plug in power so battery saver does not limit the screen.",
+    },
+    "monitor-ghosting-test": {
+      label: "Ghosting",
+      heading: "Monitor ghosting test",
+      does: "Moves shapes across the screen so you can spot ghosting, trails and motion blur.",
+      instructions: "Watch the moving shapes and look for faint trails, smearing or bright halos behind them. Try each speed and background.",
+    },
+    "keyboard-chatter-test": {
+      label: "Key chatter",
+      heading: "Keyboard chatter test",
+      does: "Finds keys that type twice from a single press.",
+      instructions: "Click the test area, then press each key once at a normal pace. Presses that come back faster than a finger can move are flagged.",
+    },
+    "keyboard-ghosting-test": {
+      label: "Ghosting & rollover",
+      heading: "Keyboard ghosting & rollover test",
+      does: "Shows how many keys your keyboard can register at the same time.",
+      instructions: "Click the test area, then press and hold several keys together, such as W, A, S, D, Shift and Space. Keys that do not light up are being blocked.",
+    },
+    "mouse-double-click-test": {
+      label: "Double-click",
+      heading: "Mouse double-click test",
+      does: "Finds mouse buttons that register one press as two clicks.",
+      instructions: "Click each button inside the test area at a normal pace for about 30 seconds. A press that arrives within the threshold of the previous one is flagged.",
+    },
+    "mouse-scroll-test": {
+      label: "Scroll wheel",
+      heading: "Mouse scroll wheel test",
+      does: "Finds scroll wheels that skip or jump in the wrong direction.",
+      instructions: "Scroll steadily in one direction inside the test area, then the other. Steps that briefly jump the opposite way are flagged as skips.",
+    },
+    "mouse-drift-test": {
+      label: "Sensor drift",
+      heading: "Mouse sensor drift test",
+      does: "Checks whether your mouse reports movement while it sits still.",
+      instructions: "Start the check, take your hand off the mouse, and leave it untouched on its usual surface until the timer ends.",
+    },
+    "mouse-dpi-test": {
+      label: "DPI",
+      heading: "Mouse DPI test",
+      does: "Measures your mouse's real DPI by moving it a known distance.",
+      instructions: "Pick a distance and lay a ruler beside your mouse. Select Start, move the mouse exactly that distance in a straight line to the right, then click to stop.",
+    },
+    "mouse-polling-rate-test": {
+      label: "Polling rate",
+      heading: "Mouse polling rate test",
+      does: "Measures how many times per second your mouse reports its position.",
+      instructions: "Move the mouse quickly in circles inside the test area for a few seconds. The peak reading is closest to your mouse's real polling rate.",
+    },
+    "stick-drift-test": {
+      label: "Stick drift",
+      heading: "Controller stick drift test",
+      does: "Checks whether your controller's analog sticks report movement while untouched.",
+      instructions: "Connect a controller and press any button. Let go of both sticks, start the check, and keep your hands off the sticks until it ends.",
     },
   },
   status: {
@@ -173,6 +253,115 @@ const en = {
     failedTitle: "The speed test could not finish",
     failedBody: "The test servers could not be reached. Check your connection and try again.",
     note: "Results are averaged over several samples and vary with Wi-Fi, browser, and other traffic.",
+  },
+  checks: {
+    threshold: "Threshold",
+    start: "Start",
+    stop: "Stop",
+    clickHere: "Click here",
+    pressHere: "Click here, then press keys",
+    measuring: "Measuring…",
+    pass: "Passed",
+    issues: "Issues found",
+    notSupported: "Your browser does not support this test. Try the latest Chrome or Edge.",
+  },
+  doubleClick: {
+    clicks: "{button} clicks",
+    faults: "Faults",
+    faultTitle: "Double-click faults found: {count}",
+    faultBody: "A button registered two clicks within {ms} ms. If this keeps happening at a normal clicking pace, the switch is wearing out.",
+    passTitle: "No double-click faults after {count} clicks",
+    passBody: "Keep clicking for a while longer to be sure; faults on a worn switch can be intermittent.",
+    recent: "Time between clicks",
+    perButton: "Clicks: {clicks} · Faults: {faults}",
+  },
+  scroll: {
+    pad: "Scroll here",
+    up: "Up steps",
+    down: "Down steps",
+    skips: "Skips",
+    skipTitle: "Scroll skips found: {count}",
+    skipBody: "The wheel jumped the opposite way while you scrolled. Cleaning the wheel can help; frequent skips usually mean a worn encoder.",
+    passTitle: "No skips after {count} wheel steps",
+  },
+  drift: {
+    movement: "Movement reported",
+    events: "Sensor reports",
+    counts: "{count} counts",
+    passTitle: "No drift detected",
+    passBody: "The sensor reported no movement while the mouse was still.",
+    minorTitle: "Tiny movement detected",
+    minorBody: "A few counts usually come from a bump to the desk. Run the check again without touching anything.",
+    failTitle: "Drift detected",
+    failBody: "The sensor reported movement while the mouse was still. Clean the sensor window, try a plain mouse pad, and move away from glass or glossy surfaces.",
+    cancelled: "The check stopped because the pointer was released. Start it again and keep your hands off the mouse.",
+  },
+  dpi: {
+    distance: "Distance",
+    counts: "Counts moved",
+    result: "Measured DPI",
+    average: "Average of last {count}",
+    rawInput: "Raw input",
+    rawOn: "On (exact sensor counts)",
+    rawOff: "Off: turn off pointer acceleration in your OS for an accurate result",
+    clickToStop: "Move the mouse now, then click to stop",
+  },
+  polling: {
+    pad: "Move the mouse quickly here",
+    current: "Current",
+    peak: "Peak",
+    likely: "Likely setting",
+    limitNote: "Browsers can cap very high rates; if the peak is far below your setting, try Chrome or Edge with no other tabs busy.",
+  },
+  chatter: {
+    presses: "Presses",
+    chatters: "Chatter",
+    keys: "Keys with chatter",
+    none: "No chatter yet",
+    faultTitle: "Key chatter found: {count}",
+    faultBody: "A key registered a second press within {ms} ms of being released. If it happens on a normal press, the switch may need cleaning or replacing.",
+    passTitle: "No chatter after {count} key presses",
+  },
+  rollover: {
+    now: "Keys held now",
+    max: "Most at once",
+    held: "Held keys",
+    none: "Press and hold several keys",
+    tip: "Some keyboards block certain combinations, and your operating system may intercept a few keys (like Windows or Fn).",
+  },
+  stickDrift: {
+    deadzone: "Dead zone",
+    measure: "Measure drift",
+    leftStick: "Left stick",
+    rightStick: "Right stick",
+    resting: "Resting offset",
+    peak: "Peak offset",
+    noDrift: "No drift",
+    withinDeadzone: "Within dead zone",
+    drift: "Drift beyond dead zone",
+  },
+  deadPixel: {
+    start: "Start full-screen test",
+    colors: "Colors in the test",
+    hint: "Click or press → for the next color · Esc to exit",
+    tips: "Dead pixels stay black on every color. Stuck pixels stay one bright color. Hot pixels stay white on black.",
+    names: { black: "Black", white: "White", red: "Red", green: "Green", blue: "Blue", gray: "Gray" },
+  },
+  refresh: {
+    rate: "Refresh rate",
+    frameTime: "Frame time",
+    likely: "Likely display",
+    hidden: "This tab is in the background, so the browser is slowing it down. Bring it to the front.",
+    note: "Browsers draw once per display refresh, so the frame rate here matches your screen's refresh rate unless the system is limiting it.",
+  },
+  ghosting: {
+    speed: "Speed",
+    background: "Background",
+    gray: "Gray",
+    dark: "Dark",
+    light: "Light",
+    pause: "Pause",
+    play: "Play",
   },
   feedbackDialog: {
     title: "Send feedback",
@@ -477,9 +666,17 @@ function lookup(dictionary, path) {
  */
 export function createTranslator(language) {
   const dictionary = DICTIONARIES[language] || en;
-  return (path, vars) => {
+  const translate = (path, vars) => {
     const value = lookup(dictionary, path) ?? lookup(en, path) ?? path;
     if (typeof value !== "string" || !vars) return value;
     return value.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match));
   };
+  /** True when this language itself defines the string (no English fallback). */
+  translate.has = (path) => lookup(dictionary, path) !== undefined;
+  return translate;
+}
+
+/** Page heading for a test: the descriptive heading where translated, otherwise the short label. */
+export function testHeading(t, id) {
+  return t.has?.(`tests.${id}.heading`) ? t(`tests.${id}.heading`) : t(`tests.${id}.label`);
 }

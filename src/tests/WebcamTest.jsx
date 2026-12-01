@@ -8,6 +8,7 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Camera, RefreshCw, VideoOff } from "lucide-react";
 import { AccessBanner, TestPage } from "../components/TestPage.jsx";
+import { testHeading } from "../i18n.js";
 import { accessStatusFromError, deviceOptions } from "../lib/media.js";
 
 const STATUS_TONE = { waiting: "neutral", requesting: "working", live: "ok", denied: "bad", unavailable: "bad" };
@@ -57,7 +58,7 @@ export function WebcamTest({ devices, refreshDevices, t }) {
   return (
     <TestPage
       icon={Camera}
-      title={t("tests.webcam.label")}
+      title={testHeading(t, "webcam")}
       description={t("tests.webcam.does")}
       instructions={t("tests.webcam.instructions")}
       howToLabel={t("app.howTo")}

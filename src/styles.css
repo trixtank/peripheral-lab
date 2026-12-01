@@ -463,6 +463,205 @@
   font: 500 12px var(--font-family-code);
 }
 
+/* ---------- Shared test areas ---------- */
+
+.test-pad {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-container);
+  border: 2px dashed var(--color-border);
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
+  cursor: crosshair;
+  user-select: none;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.test-pad.is-active {
+  border-style: solid;
+  border-color: var(--color-accent);
+}
+
+.test-pad-prompt,
+.test-pad-value {
+  font: 600 18px var(--font-family-body);
+  pointer-events: none;
+}
+
+.test-pad-value {
+  color: var(--color-text-primary);
+  font-size: 32px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.chip-row.is-centered {
+  justify-content: center;
+  align-content: center;
+  min-height: 160px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+  font: 500 13px var(--font-family-code);
+}
+
+.chip.is-bad {
+  border-color: var(--color-border-warning);
+  background: var(--color-warning-muted);
+  color: var(--color-on-warning-muted);
+}
+
+.chip.is-good {
+  border-color: var(--color-border-success);
+  background: var(--color-success-muted);
+  color: var(--color-on-success-muted);
+}
+
+/* ---------- Scroll wheel ---------- */
+
+.scroll-strip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  height: 160px;
+  pointer-events: none;
+}
+
+.scroll-strip i {
+  flex: 0 0 6px;
+  height: 44%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.scroll-strip i.is-up {
+  align-self: flex-start;
+}
+
+.scroll-strip i.is-down {
+  align-self: flex-end;
+}
+
+.scroll-strip i.is-skip {
+  background: var(--color-warning);
+}
+
+/* ---------- Stick drift ---------- */
+
+.stick-plot {
+  width: min(200px, 100%);
+  height: auto;
+}
+
+.stick-ring {
+  fill: var(--color-background-card);
+  stroke: var(--color-border-emphasized);
+  stroke-width: 2;
+}
+
+.stick-deadzone {
+  fill: var(--color-success-muted);
+  stroke: var(--color-border-success);
+  stroke-width: 1.5;
+}
+
+.stick-cross {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.stick-peak {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+
+.stick-pos {
+  fill: var(--color-accent);
+}
+
+.stick-pos.is-bad {
+  fill: var(--color-warning);
+}
+
+/* ---------- Display tests ---------- */
+
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-element);
+  border: 1px solid var(--color-border-emphasized);
+}
+
+.pixel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 48px;
+  cursor: none;
+}
+
+.pixel-hint {
+  padding: 10px 18px;
+  border-radius: var(--radius-full);
+  background: rgb(0 0 0 / 72%);
+  color: #fff;
+  font: 600 15px var(--font-family-body);
+}
+
+.refresh-track {
+  position: relative;
+  display: block;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+}
+
+.refresh-track i {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-element);
+  background: var(--color-accent);
+  will-change: transform;
+}
+
+.ghost-canvas {
+  display: block;
+  width: 100%;
+  height: 360px;
+  border-radius: var(--radius-container);
+}
+
 /* ---------- Motion ---------- */
 
 @keyframes lab-wave {

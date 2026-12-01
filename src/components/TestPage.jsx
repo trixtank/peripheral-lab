@@ -7,6 +7,8 @@ import { NavIcon } from "@astryxdesign/core/NavIcon";
 import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Info } from "lucide-react";
+import { testHeading } from "../i18n.js";
+import { getTest } from "../lib/tests.js";
 
 const BADGE_VARIANT = {
   ok: "success",
@@ -15,6 +17,21 @@ const BADGE_VARIANT = {
   warn: "warning",
   neutral: "neutral",
 };
+
+/**
+ * Header props for a catalog test: icon, translated title, purpose and how-to.
+ * @param {string} id
+ * @param {(path: string) => string} t
+ */
+export function testPageProps(id, t) {
+  return {
+    icon: getTest(id).icon,
+    title: testHeading(t, id),
+    description: t(`tests.${id}.does`),
+    instructions: t(`tests.${id}.instructions`),
+    howToLabel: t("app.howTo"),
+  };
+}
 
 /**
  * Shared frame for every test: title, one-line purpose, live status, and how-to.

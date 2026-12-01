@@ -8,10 +8,11 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Keyboard, RotateCcw } from "lucide-react";
 import { TestPage } from "../components/TestPage.jsx";
+import { testHeading } from "../i18n.js";
 
 const HISTORY_LIMIT = 12;
 
-const MAIN_ROWS = [
+export const MAIN_ROWS = [
   ["Escape", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"],
   ["Backquote", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal", "Backspace"],
   ["Tab", "KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "BracketLeft", "BracketRight", "Backslash"],
@@ -20,7 +21,7 @@ const MAIN_ROWS = [
   ["ControlLeft", "MetaLeft", "AltLeft", "Space", "AltRight", "MetaRight", "ContextMenu", "ControlRight"],
 ];
 
-const NAV_ROWS = [
+export const NAV_ROWS = [
   ["PrintScreen", "ScrollLock", "Pause"],
   ["Insert", "Home", "PageUp"],
   ["Delete", "End", "PageDown"],
@@ -29,7 +30,7 @@ const NAV_ROWS = [
   ["ArrowLeft", "ArrowDown", "ArrowRight"],
 ];
 
-const NUMPAD_ROWS = [
+export const NUMPAD_ROWS = [
   ["", "", "", ""],
   ["NumLock", "NumpadDivide", "NumpadMultiply", "NumpadSubtract"],
   ["Numpad7", "Numpad8", "Numpad9", "NumpadAdd"],
@@ -61,7 +62,7 @@ function keyLabel(code) {
 }
 
 /** Readable name for the history row; "+" would be read as a key-combination separator. */
-function historyLabel(key) {
+export function historyLabel(key) {
   if (key === " ") return "Space";
   if (key === "+") return "Plus";
   return key;
@@ -78,7 +79,7 @@ function KeyCap({ code, isPressed, isTested }) {
   );
 }
 
-function KeyBlock({ rows, pressed, tested, className }) {
+export function KeyBlock({ rows, pressed, tested, className }) {
   return (
     <span className={`key-block ${className}`}>
       {rows.map((row, rowIndex) => (
@@ -151,7 +152,7 @@ export function KeyboardTest({ t }) {
   return (
     <TestPage
       icon={Keyboard}
-      title={t("tests.keyboard.label")}
+      title={testHeading(t, "keyboard")}
       description={t("tests.keyboard.does")}
       instructions={t("tests.keyboard.instructions")}
       howToLabel={t("app.howTo")}

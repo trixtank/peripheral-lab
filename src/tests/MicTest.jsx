@@ -9,6 +9,7 @@ import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Mic, RefreshCw, Square } from "lucide-react";
 import { AccessBanner, TestPage } from "../components/TestPage.jsx";
+import { testHeading } from "../i18n.js";
 import { accessStatusFromError, deviceOptions } from "../lib/media.js";
 
 const RECORD_LIMIT_MS = 7000;
@@ -142,7 +143,7 @@ export function MicTest({ devices, refreshDevices, t }) {
   return (
     <TestPage
       icon={Mic}
-      title={t("tests.mic.label")}
+      title={testHeading(t, "mic")}
       description={t("tests.mic.does")}
       instructions={t("tests.mic.instructions")}
       howToLabel={t("app.howTo")}

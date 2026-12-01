@@ -11,6 +11,7 @@ import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Headphones, Music, Pause, Play, Square } from "lucide-react";
 import { TestPage } from "../components/TestPage.jsx";
+import { testHeading } from "../i18n.js";
 import { MUSIC_TRACKS, createToneUrl, formatTime } from "../lib/audio.js";
 import { deviceOptions } from "../lib/media.js";
 
@@ -278,7 +279,7 @@ export function AudioTest({ devices, t }) {
   return (
     <TestPage
       icon={Headphones}
-      title={t("tests.audio.label")}
+      title={testHeading(t, "audio")}
       description={t("tests.audio.does")}
       instructions={t("tests.audio.instructions")}
       howToLabel={t("app.howTo")}

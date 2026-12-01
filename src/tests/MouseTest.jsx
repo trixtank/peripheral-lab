@@ -6,6 +6,7 @@ import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList"
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { MousePointer2, RotateCcw } from "lucide-react";
 import { TestPage } from "../components/TestPage.jsx";
+import { testHeading } from "../i18n.js";
 
 const WHEEL_FLASH_MS = 260;
 const BUTTON_COUNT = 5;
@@ -132,7 +133,7 @@ export function MouseTest({ t }) {
   return (
     <TestPage
       icon={MousePointer2}
-      title={t("tests.mouse.label")}
+      title={testHeading(t, "mouse")}
       description={t("tests.mouse.does")}
       instructions={t("tests.mouse.instructions")}
       howToLabel={t("app.howTo")}
@@ -147,6 +148,7 @@ export function MouseTest({ t }) {
           onContextMenu={(event) => event.preventDefault()}
           onMouseDown={handleMouseDown}
           onMouseMove={track}
+          onMouseUp={(event) => event.preventDefault()}
           onMouseLeave={() => setIsDragging(false)}
           onDoubleClick={() => setDoubleClicks((count) => count + 1)}
         >

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -10,70 +11,92 @@ import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { ArrowRight } from "lucide-react";
 import { useMediaDevices } from "../lib/media.js";
-import { TESTS } from "../lib/tests.js";
-import { AudioTest } from "../tests/AudioTest.jsx";
-import { GamepadTest } from "../tests/GamepadTest.jsx";
-import { KeyboardTest } from "../tests/KeyboardTest.jsx";
-import { MicTest } from "../tests/MicTest.jsx";
-import { MouseTest } from "../tests/MouseTest.jsx";
-import { SpeedTest } from "../tests/SpeedTest.jsx";
-import { WebcamTest } from "../tests/WebcamTest.jsx";
+import { SECTIONS, TESTS } from "../lib/tests.js";
 import { useLab } from "./AppFrame.jsx";
 
-/** Renders one hardware test with the shared device list and translator. */
-export function TestScreen({ id }) {
-  const { t } = useLab();
-  const devices = useMediaDevices();
+/** Loads one named export as its own chunk, so each test page only downloads its own code. */
+const load = (loader, name) => dynamic(() => loader().then((module) => module[name]));
 
-  switch (id) {
-    case "audio":
-      return <AudioTest devices={devices.output} t={t} />;
-    case "webcam":
-      return <WebcamTest devices={devices.video} refreshDevices={devices.refresh} t={t} />;
-    case "gamepad":
-      return <GamepadTest t={t} />;
-    case "keyboard":
-      return <KeyboardTest t={t} />;
-    case "mouse":
-      return <MouseTest t={t} />;
-    case "speed":
-      return <SpeedTest t={t} />;
-    default:
-      return <MicTest devices={devices.audio} refreshDevices={devices.refresh} t={t} />;
-  }
+const MicTest = load(() => import("../tests/MicTest.jsx"), "MicTest");
+const AudioTest = load(() => import("../tests/AudioTest.jsx"), "AudioTest");
+const WebcamTest = load(() => import("../tests/WebcamTest.jsx"), "WebcamTest");
+
+/** Tests that need no device list. */
+const SIMPLE_TESTS = {
+  keyboard: load(() => import("../tests/KeyboardTest.jsx"), "KeyboardTest"),
+  "keyboard-chatter-test": load(() => import("../tests/KeyboardChecks.jsx"), "ChatterTest"),
+  "keyboard-ghosting-test": load(() => import("../tests/KeyboardChecks.jsx"), "RolloverTest"),
+  mouse: load(() => import("../tests/MouseTest.jsx"), "MouseTest"),
+  "mouse-double-click-test": load(() => import("../tests/MouseChecks.jsx"), "DoubleClickTest"),
+  "mouse-scroll-test": load(() => import("../tests/MouseChecks.jsx"), "ScrollTest"),
+  "mouse-drift-test": load(() => import("../tests/MouseChecks.jsx"), "DriftTest"),
+  "mouse-dpi-test": load(() => import("../tests/MouseChecks.jsx"), "DpiTest"),
+  "mouse-polling-rate-test": load(() => import("../tests/MouseChecks.jsx"), "PollingTest"),
+  gamepad: load(() => import("../tests/GamepadTest.jsx"), "GamepadTest"),
+  "stick-drift-test": load(() => import("../tests/GamepadTest.jsx"), "StickDriftTest"),
+  "dead-pixel-test": load(() => import("../tests/DisplayChecks.jsx"), "DeadPixelTest"),
+  "refresh-rate-test": load(() => import("../tests/DisplayChecks.jsx"), "RefreshRateTest"),
+  "monitor-ghosting-test": load(() => import("../tests/DisplayChecks.jsx"), "GhostingTest"),
+  speed: load(() => import("../tests/SpeedTest.jsx"), "SpeedTest"),
+};
+
+/** Mic, audio and webcam tests share the live list of media devices. */
+function MediaTest({ id, t }) {
+  const devices = useMediaDevices();
+  if (id === "audio") return <AudioTest devices={devices.output} t={t} />;
+  if (id === "webcam") return <WebcamTest devices={devices.video} refreshDevices={devices.refresh} t={t} />;
+  return <MicTest devices={devices.audio} refreshDevices={devices.refresh} t={t} />;
 }
 
-/** Landing page: what the site does and a card for every test. */
+/** Renders one hardware test with the translator. */
+export function TestScreen({ id }) {
+  const { t } = useLab();
+  const Test = SIMPLE_TESTS[id];
+  return Test ? <Test t={t} /> : <MediaTest id={id} t={t} />;
+}
+
+function TestCard({ test, t }) {
+  return (
+    <Card padding={5}>
+      <VStack gap={3} height="100%">
+        <HStack gap={3} vAlign="center">
+          <NavIcon icon={<Icon icon={test.icon} size="sm" />} />
+          <Heading level={3}>{t(`tests.${test.id}.label`)}</Heading>
+        </HStack>
+        <StackItem size="fill">
+          <Text color="secondary" as="p" display="block" textWrap="pretty">
+            {t(`tests.${test.id}.does`)}
+          </Text>
+        </StackItem>
+        <HStack>
+          <Button label={t("home.open")} href={test.path} endContent={<Icon icon={ArrowRight} />} />
+        </HStack>
+      </VStack>
+    </Card>
+  );
+}
+
+/** Landing page: what the site does and every test, grouped by device. */
 export function HomeOverview() {
   const { t } = useLab();
   return (
-    <VStack gap={8}>
+    <VStack gap={10}>
       <VStack gap={3}>
         <Heading level={1} type="display-3">{t("home.title")}</Heading>
         <Text type="large" color="secondary" as="p" display="block" textWrap="pretty">
           {t("home.intro")}
         </Text>
       </VStack>
-      <Grid columns={{ minWidth: 260, max: 3 }} gap={4}>
-        {TESTS.map((test) => (
-          <Card key={test.id} padding={5}>
-            <VStack gap={3} height="100%">
-              <HStack gap={3} vAlign="center">
-                <NavIcon icon={<Icon icon={test.icon} size="sm" />} />
-                <Heading level={2}>{t(`tests.${test.id}.label`)}</Heading>
-              </HStack>
-              <StackItem size="fill">
-                <Text color="secondary" as="p" display="block" textWrap="pretty">
-                  {t(`tests.${test.id}.does`)}
-                </Text>
-              </StackItem>
-              <HStack>
-                <Button label={t("home.open")} href={test.path} endContent={<Icon icon={ArrowRight} />} />
-              </HStack>
-            </VStack>
-          </Card>
-        ))}
-      </Grid>
+      {SECTIONS.map((section) => (
+        <VStack key={section} gap={4}>
+          <Heading level={2}>{t(`app.sections.${section}`)}</Heading>
+          <Grid columns={{ minWidth: 240, max: 3 }} gap={4}>
+            {TESTS.filter((test) => test.section === section).map((test) => (
+              <TestCard key={test.id} test={test} t={t} />
+            ))}
+          </Grid>
+        </VStack>
+      ))}
     </VStack>
   );
 }

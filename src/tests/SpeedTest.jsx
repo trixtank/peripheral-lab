@@ -9,6 +9,7 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { ArrowDown, ArrowUp, Gauge, Play, Timer } from "lucide-react";
 import { TestPage } from "../components/TestPage.jsx";
+import { testHeading } from "../i18n.js";
 
 const TEST_MS = 15_000;
 const DOWNLOAD_MS = 9_000;
@@ -161,7 +162,7 @@ export function SpeedTest({ t }) {
   return (
     <TestPage
       icon={Gauge}
-      title={t("tests.speed.label")}
+      title={testHeading(t, "speed")}
       description={t("tests.speed.does")}
       instructions={t("tests.speed.instructions")}
       howToLabel={t("app.howTo")}
