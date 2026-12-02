@@ -74,7 +74,7 @@ export function WebcamTest({ devices, refreshDevices, t }) {
       howToLabel={t("app.howTo")}
       status={{ label: t(`status.${statusKey}`), tone: STATUS_TONE[statusKey] }}
     >
-      <AccessBanner statusKey={statusKey} onRetry={() => start()} t={t} />
+      <AccessBanner statusKey={statusKey} onRetry={() => start()} permission="camera" t={t} />
       <Card padding={6}>
         <VStack gap={5}>
           <HStack gap={3} vAlign="end" wrap="wrap">

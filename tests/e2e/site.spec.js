@@ -219,6 +219,23 @@ test.describe("speed test", () => {
   });
 });
 
+test.describe("bass test", () => {
+  test("a preset plays its tone, a sweep runs, and Stop ends both", async ({ page }) => {
+    await open(page, "/bass-test/");
+    await page.getByRole("button", { name: "80 Hz" }).click();
+    await expect(page.locator(".bass-dial")).toContainText("80");
+    await expect(page.locator(".bass-dial.is-playing")).toHaveCount(1);
+    await expect(page.locator(".tone-pill")).toHaveText(t("bass.bands.bass"));
+    await page.getByRole("button", { name: t("audio.stop") }).click();
+    await expect(page.locator(".bass-dial.is-playing")).toHaveCount(0);
+
+    await page.getByRole("button", { name: t("bass.sweep") }).click();
+    await expect(page.getByText(t("bass.sweeping")).first()).toBeVisible();
+    await page.getByRole("button", { name: t("bass.stopSweep") }).click();
+    await expect(page.locator(".bass-dial.is-playing")).toHaveCount(0);
+  });
+});
+
 test.describe("audio test", () => {
   test("playing a channel lights that ear cup and Stop ends it", async ({ page }) => {
     await open(page, "/audio/");

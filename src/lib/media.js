@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 async function listDevices(kind) {
   if (!navigator.mediaDevices?.enumerateDevices) return [];
@@ -73,6 +73,44 @@ export function deviceOptions(devices, fallbackName) {
     value: device.deviceId || `device-${index}`,
     label: device.label || `${fallbackName} ${index + 1}`,
   }));
+}
+
+/**
+ * Browsers never show the permission prompt again once a site is blocked, so "Try again" alone
+ * cannot recover. While `isActive`, this watches the permission and calls `onAllowed` as soon as
+ * the user switches it back on in site settings.
+ * @param {"microphone" | "camera" | undefined} name
+ * @param {boolean} isActive
+ * @param {() => void} onAllowed
+ */
+export function usePermissionWatch(name, isActive, onAllowed) {
+  const callbackRef = useRef(onAllowed);
+  useEffect(() => {
+    callbackRef.current = onAllowed;
+  });
+
+  useEffect(() => {
+    if (!isActive || !name || !navigator.permissions?.query) return undefined;
+    let status = null;
+    let isCancelled = false;
+    const onChange = () => {
+      if (status.state !== "denied") callbackRef.current();
+    };
+    navigator.permissions
+      .query({ name })
+      .then((result) => {
+        if (isCancelled) return;
+        status = result;
+        result.addEventListener("change", onChange);
+      })
+      .catch(() => {
+        // Some browsers cannot query this permission; the Try again button still works there.
+      });
+    return () => {
+      isCancelled = true;
+      status?.removeEventListener("change", onChange);
+    };
+  }, [name, isActive]);
 }
 
 /** Maps a getUserMedia error to a status key used by the test pages. */

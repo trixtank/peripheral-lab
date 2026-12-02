@@ -664,12 +664,12 @@
 
 /* ---------- Decibel meter ---------- */
 
-.db-main {
+.split-main {
   flex: 2 1 440px;
   min-width: 0;
 }
 
-.db-side {
+.split-side {
   flex: 1 1 260px;
   min-width: 0;
 }
@@ -702,28 +702,28 @@
   color: var(--color-error);
 }
 
-.db-category {
+.tone-pill {
   padding: 4px 14px;
   border-radius: var(--radius-full);
   font: 600 14px var(--font-family-body);
 }
 
-.db-category.is-info {
+.tone-pill.is-info {
   background: var(--color-info-muted);
   color: var(--color-info);
 }
 
-.db-category.is-success {
+.tone-pill.is-success {
   background: var(--color-success-muted);
   color: var(--color-success);
 }
 
-.db-category.is-warning {
+.tone-pill.is-warning {
   background: var(--color-warning-muted);
   color: var(--color-warning);
 }
 
-.db-category.is-error {
+.tone-pill.is-error {
   background: var(--color-error-muted);
   color: var(--color-error);
 }
@@ -789,43 +789,113 @@
   vector-effect: non-scaling-stroke;
 }
 
-.db-dot {
+.tone-dot {
   flex: none;
   width: 10px;
   height: 10px;
   border-radius: var(--radius-full);
 }
 
-.db-dot.is-info {
+.tone-dot.is-info {
   background: var(--color-info);
 }
 
-.db-dot.is-success {
+.tone-dot.is-success {
   background: var(--color-success);
 }
 
-.db-dot.is-warning {
+.tone-dot.is-warning {
   background: var(--color-warning);
 }
 
-.db-dot.is-error {
+.tone-dot.is-error {
   background: var(--color-error);
 }
 
-.db-side ul {
+.plain-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .db-scale-dim,
-  .db-value {
-    transition: none;
+.plain-list.is-numbered {
+  counter-reset: step;
+}
+
+.list-step::before {
+  flex: none;
+  min-width: 22px;
+  counter-increment: step;
+  content: counter(step) ".";
+  color: var(--color-accent);
+  font: 600 13px var(--font-family-body);
+}
+
+/* ---------- Bass test ---------- */
+
+.bass-dial {
+  --dial-tone: var(--color-border-emphasized);
+  position: relative;
+  justify-content: center;
+  width: 176px;
+  height: 176px;
+  border: 3px solid var(--dial-tone);
+  border-radius: var(--radius-full);
+  background: var(--color-background-muted);
+  transition: border-color 300ms ease;
+}
+
+.bass-dial.is-error {
+  --dial-tone: var(--color-error);
+}
+
+.bass-dial.is-warning {
+  --dial-tone: var(--color-warning);
+}
+
+.bass-dial.is-success {
+  --dial-tone: var(--color-success);
+}
+
+.bass-dial::after {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--dial-tone);
+  border-radius: inherit;
+  opacity: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.bass-dial.is-playing::after {
+  animation: bass-pulse 1.4s ease-out infinite;
+}
+
+@keyframes bass-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3);
   }
 }
 
-.db-tip::before {
+@media (prefers-reduced-motion: reduce) {
+  .db-scale-dim,
+  .db-value,
+  .bass-dial {
+    transition: none;
+  }
+
+  .bass-dial.is-playing::after {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+.list-tip::before {
   content: "•";
   margin-right: 8px;
   color: var(--color-accent);

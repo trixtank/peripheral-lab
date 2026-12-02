@@ -7,6 +7,7 @@ It includes tests for:
 - Microphone input
 - Decibel meter (live sound level, peak/average/minimum, history)
 - Audio output and music playback
+- Bass and subwoofer tones (20–200 Hz presets and sweep)
 - Webcam preview
 - Gamepad buttons, sticks, axes, and vibration
 - Keyboard key detection

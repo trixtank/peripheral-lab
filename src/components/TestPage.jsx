@@ -8,6 +8,7 @@ import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Info } from "lucide-react";
 import { testHeading } from "../i18n.js";
+import { usePermissionWatch } from "../lib/media.js";
 import { getTest } from "../lib/tests.js";
 
 const BADGE_VARIANT = {
@@ -83,9 +84,12 @@ export function TestPage({ icon, title, description, instructions, howToLabel, s
 
 /**
  * Explains a blocked or missing device and offers a retry. Renders nothing for other states.
- * @param {{ statusKey: string, onRetry: () => void, t: (path: string) => string }} props
+ * When `permission` is given and access is blocked, the test restarts by itself once the user
+ * re-allows it in site settings, because browsers do not show the prompt a second time.
+ * @param {{ statusKey: string, onRetry: () => void, permission?: "microphone" | "camera", t: (path: string) => string }} props
  */
-export function AccessBanner({ statusKey, onRetry, t }) {
+export function AccessBanner({ statusKey, onRetry, permission, t }) {
+  usePermissionWatch(permission, statusKey === "denied", onRetry);
   if (statusKey !== "denied" && statusKey !== "unavailable") return null;
   const isDenied = statusKey === "denied";
   return (
@@ -94,7 +98,8 @@ export function AccessBanner({ statusKey, onRetry, t }) {
       title={t(isDenied ? "common.blockedTitle" : "common.unavailableTitle")}
       description={t(isDenied ? "common.blockedBody" : "common.unavailableBody")}
       collapsible={false}
-      endContent={<Button label={t("common.retry")} size="sm" onClick={onRetry} />}
+      // A blocked site never gets the prompt again, so retrying does nothing; recovery is automatic instead.
+      endContent={isDenied ? undefined : <Button label={t("common.retry")} size="sm" onClick={onRetry} />}
     />
   );
 }

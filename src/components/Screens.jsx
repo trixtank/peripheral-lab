@@ -24,6 +24,7 @@ const DecibelMeter = load(() => import("../tests/DecibelMeter.jsx"), "DecibelMet
 
 /** Tests that need no device list. */
 const SIMPLE_TESTS = {
+  "bass-test": load(() => import("../tests/BassTest.jsx"), "BassTest"),
   keyboard: load(() => import("../tests/KeyboardTest.jsx"), "KeyboardTest"),
   "keyboard-chatter-test": load(() => import("../tests/KeyboardChecks.jsx"), "ChatterTest"),
   "keyboard-ghosting-test": load(() => import("../tests/KeyboardChecks.jsx"), "RolloverTest"),

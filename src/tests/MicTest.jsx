@@ -167,7 +167,7 @@ export function MicTest({ devices, refreshDevices, t }) {
       howToLabel={t("app.howTo")}
       status={{ label: t(`status.${statusKey}`), tone: STATUS_TONE[statusKey] }}
     >
-      <AccessBanner statusKey={statusKey} onRetry={() => start()} t={t} />
+      <AccessBanner statusKey={statusKey} onRetry={() => start()} permission="microphone" t={t} />
 
       <Card padding={6}>
         <VStack gap={6}>
@@ -186,7 +186,9 @@ export function MicTest({ devices, refreshDevices, t }) {
                 }}
               />
             </StackItem>
-            <Button label={t("common.retry")} icon={<Icon icon={RefreshCw} />} onClick={() => start()} />
+            {statusKey !== "denied" && (
+              <Button label={t("common.retry")} icon={<Icon icon={RefreshCw} />} onClick={() => start()} />
+            )}
           </HStack>
           <VStack gap={2}>
             <ProgressBar label={t("mic.inputLevel")} value={level} hasValueLabel variant={levelVariant(level)} />

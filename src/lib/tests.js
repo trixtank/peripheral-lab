@@ -18,6 +18,7 @@ import {
   Move,
   Repeat,
   Ruler,
+  Speaker,
 } from "lucide-react";
 
 /** Public origin used for canonical URLs and the sitemap. Set NEXT_PUBLIC_SITE_URL when deploying. */
@@ -58,6 +59,15 @@ export const TESTS = [
     seoTitle: "Audio Test – Left/Right Headphone & Stereo Speaker Test",
     seoDescription:
       "Check that your headphones or speakers play the left and right channels correctly, run a stereo sweep, and test balance with music tracks.",
+  },
+  {
+    id: "bass-test",
+    path: "/bass-test/",
+    section: "media",
+    icon: Speaker,
+    seoTitle: "Bass Test – Subwoofer & Low Frequency Test (20–200 Hz)",
+    seoDescription:
+      "Play bass tones from 20 to 200 Hz or sweep the whole range to check your subwoofer, speakers or headphones for weak spots, rattles and missing sub-bass.",
   },
   {
     id: "webcam",

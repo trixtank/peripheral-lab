@@ -200,10 +200,10 @@ function ReferenceList({ t }) {
     <Card padding={5}>
       <VStack gap={4}>
         <Heading level={2}>{t("decibel.reference")}</Heading>
-        <VStack gap={3} as="ul">
+        <VStack gap={3} as="ul" className="plain-list">
           {SOUND_REFERENCES.map((ref) => (
             <HStack key={ref.key} gap={3} vAlign="center" as="li">
-              <span className={`db-dot is-${ref.tone}`} aria-hidden="true" />
+              <span className={`tone-dot is-${ref.tone}`} aria-hidden="true" />
               <Text type="code" color="secondary" hasTabularNumbers>{`${ref.db} dB`}</Text>
               <Text>{t(`decibel.refs.${ref.key}`)}</Text>
             </HStack>
@@ -219,9 +219,9 @@ function TipsCard({ unit, offset, onOffsetChange, t }) {
     <Card padding={5}>
       <VStack gap={4}>
         <Heading level={2}>{t("decibel.tips")}</Heading>
-        <VStack gap={2} as="ul">
+        <VStack gap={2} as="ul" className="plain-list">
           {["position", "closeApps", "relative"].map((tip) => (
-            <HStack key={tip} as="li" className="db-tip">
+            <HStack key={tip} as="li" className="list-tip">
               <Text type="supporting" color="secondary" textWrap="pretty">
                 {t(`decibel.tipList.${tip}`)}
               </Text>
@@ -279,7 +279,7 @@ export function DecibelMeter({ devices, refreshDevices, t }) {
 
   return (
     <TestPage {...testPageProps("decibel-meter", t)} status={{ label: t(`status.${statusKey}`), tone: STATUS_TONE[statusKey] }}>
-      <AccessBanner statusKey={statusKey} onRetry={() => start(selected)} t={t} />
+      <AccessBanner statusKey={statusKey} onRetry={() => start(selected)} permission="microphone" t={t} />
 
       <HStack gap={3} vAlign="end" wrap="wrap">
         <SegmentedControl label={t("decibel.unit")} value={unit} onChange={setUnit}>
@@ -311,7 +311,7 @@ export function DecibelMeter({ devices, refreshDevices, t }) {
       </HStack>
 
       <HStack gap={6} vAlign="start" wrap="wrap">
-        <StackItem className="db-main">
+        <StackItem className="split-main">
           <VStack gap={4}>
             <StackItem className="db-meter" ref={meterRef}>
               <Card padding={6}>
@@ -326,7 +326,7 @@ export function DecibelMeter({ devices, refreshDevices, t }) {
                       {unitLabel}
                       {unit === "spl" && <Text type="supporting" color="secondary">{` ${t("decibel.estimated")}`}</Text>}
                     </Text>
-                    {category && <span className={`db-category is-${category.tone}`}>{t(`decibel.levels.${category.key}`)}</span>}
+                    {category && <span className={`tone-pill is-${category.tone}`}>{t(`decibel.levels.${category.key}`)}</span>}
                   </VStack>
                   <LevelScale value={current} unit={unit} label={t("decibel.level")} />
                   <HistoryGraph values={reading.history.map(toDisplay)} unit={unit} label={t("decibel.history")} />
@@ -340,7 +340,7 @@ export function DecibelMeter({ devices, refreshDevices, t }) {
             </Grid>
           </VStack>
         </StackItem>
-        <StackItem className="db-side">
+        <StackItem className="split-side">
           <VStack gap={4}>
             <ReferenceList t={t} />
             <TipsCard unit={unit} offset={calibration} onOffsetChange={setCalibration} t={t} />
