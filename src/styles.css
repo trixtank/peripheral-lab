@@ -662,6 +662,175 @@
   border-radius: var(--radius-container);
 }
 
+/* ---------- Decibel meter ---------- */
+
+.db-main {
+  flex: 2 1 440px;
+  min-width: 0;
+}
+
+.db-side {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.db-meter:fullscreen {
+  display: grid;
+  align-content: center;
+  padding: 32px;
+  background: var(--color-background-card);
+}
+
+.db-value {
+  color: var(--color-text-primary);
+  transition: color 300ms ease;
+}
+
+.db-value.is-info {
+  color: var(--color-info);
+}
+
+.db-value.is-success {
+  color: var(--color-success);
+}
+
+.db-value.is-warning {
+  color: var(--color-warning);
+}
+
+.db-value.is-error {
+  color: var(--color-error);
+}
+
+.db-category {
+  padding: 4px 14px;
+  border-radius: var(--radius-full);
+  font: 600 14px var(--font-family-body);
+}
+
+.db-category.is-info {
+  background: var(--color-info-muted);
+  color: var(--color-info);
+}
+
+.db-category.is-success {
+  background: var(--color-success-muted);
+  color: var(--color-success);
+}
+
+.db-category.is-warning {
+  background: var(--color-warning-muted);
+  color: var(--color-warning);
+}
+
+.db-category.is-error {
+  background: var(--color-error-muted);
+  color: var(--color-error);
+}
+
+.db-scale {
+  position: relative;
+  display: block;
+  height: 58px;
+}
+
+.db-scale-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 36px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    90deg,
+    var(--color-info) 0%,
+    var(--color-success) 40%,
+    var(--color-warning) 70%,
+    var(--color-error) 100%
+  );
+}
+
+.db-scale-dim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-background-muted) 82%, transparent);
+  transform: translateX(var(--db-level));
+  transition: transform 120ms linear;
+}
+
+.db-scale-tick {
+  position: absolute;
+  bottom: 0;
+  left: var(--db-pos);
+  transform: translateX(-50%);
+  color: var(--color-text-secondary);
+  font: 500 11px var(--font-family-code);
+  pointer-events: none;
+}
+
+.db-graph {
+  display: block;
+  width: 100%;
+  height: 120px;
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+}
+
+.db-graph-grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.db-graph-line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.db-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+}
+
+.db-dot.is-info {
+  background: var(--color-info);
+}
+
+.db-dot.is-success {
+  background: var(--color-success);
+}
+
+.db-dot.is-warning {
+  background: var(--color-warning);
+}
+
+.db-dot.is-error {
+  background: var(--color-error);
+}
+
+.db-side ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-scale-dim,
+  .db-value {
+    transition: none;
+  }
+}
+
+.db-tip::before {
+  content: "•";
+  margin-right: 8px;
+  color: var(--color-accent);
+}
+
 /* ---------- Motion ---------- */
 
 @keyframes lab-wave {

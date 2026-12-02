@@ -20,6 +20,7 @@ const load = (loader, name) => dynamic(() => loader().then((module) => module[na
 const MicTest = load(() => import("../tests/MicTest.jsx"), "MicTest");
 const AudioTest = load(() => import("../tests/AudioTest.jsx"), "AudioTest");
 const WebcamTest = load(() => import("../tests/WebcamTest.jsx"), "WebcamTest");
+const DecibelMeter = load(() => import("../tests/DecibelMeter.jsx"), "DecibelMeter");
 
 /** Tests that need no device list. */
 const SIMPLE_TESTS = {
@@ -45,6 +46,7 @@ function MediaTest({ id, t }) {
   const devices = useMediaDevices();
   if (id === "audio") return <AudioTest devices={devices.output} t={t} />;
   if (id === "webcam") return <WebcamTest devices={devices.video} refreshDevices={devices.refresh} t={t} />;
+  if (id === "decibel-meter") return <DecibelMeter devices={devices.audio} refreshDevices={devices.refresh} t={t} />;
   return <MicTest devices={devices.audio} refreshDevices={devices.refresh} t={t} />;
 }
 

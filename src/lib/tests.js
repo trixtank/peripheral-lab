@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowUpDown,
+  AudioLines,
   Camera,
   Crosshair,
   Gamepad2,
@@ -38,6 +39,15 @@ export const TESTS = [
     seoTitle: "Microphone Test – Check Your Mic Online",
     seoDescription:
       "Free online microphone test. See a live input level, record a short sample, and play it back to hear how you sound. No download needed.",
+  },
+  {
+    id: "decibel-meter",
+    path: "/decibel-meter/",
+    section: "media",
+    icon: AudioLines,
+    seoTitle: "Decibel Meter – Measure Sound Level Online (dB)",
+    seoDescription:
+      "Measure noise levels in real time with your microphone. See live dB, peak, average and minimum readings, a 15-second history and a loudness guide.",
   },
   {
     id: "audio",

@@ -5,6 +5,7 @@ Peripheral Lab is a browser-based hardware testing app for checking common compu
 It includes tests for:
 
 - Microphone input
+- Decibel meter (live sound level, peak/average/minimum, history)
 - Audio output and music playback
 - Webcam preview
 - Gamepad buttons, sticks, axes, and vibration
