@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import robots from "../../src/app/robots.js";
 import sitemap from "../../src/app/sitemap.js";
+import { GUIDES } from "../../src/content/guides.js";
 import { LANGUAGES, createTranslator, testHeading } from "../../src/i18n.js";
 import { SECTIONS, SITE_URL, TEST_IDS, TESTS, getTest } from "../../src/lib/tests.js";
 
@@ -103,6 +104,30 @@ describe("translator", () => {
 
   it("offers every listed language", () => {
     LANGUAGES.forEach(({ id }) => expect(createTranslator(id)("app.name")).toBeTruthy());
+  });
+});
+
+describe("guides", () => {
+  // These two pages render their own translated guide inside the test.
+  const OWN_GUIDES = ["bass-test", "dead-pixel-test"];
+
+  it("gives every other test a guide with a title and at least two sections", () => {
+    TEST_IDS.filter((id) => !OWN_GUIDES.includes(id)).forEach((id) => {
+      const guide = GUIDES[id];
+      expect(guide, id).toBeDefined();
+      expect(guide.title.length, id).toBeGreaterThan(0);
+      expect(guide.sections.length, id).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it("only has guides for real tests, with content in every section", () => {
+    Object.entries(GUIDES).forEach(([id, guide]) => {
+      expect(TEST_IDS, id).toContain(id);
+      guide.sections.forEach((section) => {
+        const hasContent = Boolean(section.text || section.items?.length || section.steps?.length || section.terms?.length);
+        expect(hasContent, `${id}: ${section.title}`).toBe(true);
+      });
+    });
   });
 });
 

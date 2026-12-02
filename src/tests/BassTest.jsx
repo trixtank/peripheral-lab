@@ -10,6 +10,7 @@ import { Slider } from "@astryxdesign/core/Slider";
 import { HStack, StackItem, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { Activity, Play, Square } from "lucide-react";
+import { GuideCard, GuideList, GuideTerms, GuideText } from "../components/Guide.jsx";
 import { TestPage, testPageProps } from "../components/TestPage.jsx";
 import {
   BASS_BANDS,
@@ -185,50 +186,23 @@ function SideCards({ volume, onVolumeChange, t }) {
   );
 }
 
-function GuideCard({ title, children }) {
-  return (
-    <Card padding={5}>
-      <VStack gap={3}>
-        <Heading level={3}>{title}</Heading>
-        {children}
-      </VStack>
-    </Card>
-  );
-}
-
-function GuideList({ prefix, items, isNumbered = false, t }) {
-  return (
-    <VStack gap={2} as={isNumbered ? "ol" : "ul"} className={isNumbered ? "plain-list is-numbered" : "plain-list"}>
-      {items.map((item) => (
-        <HStack key={item} as="li" className={isNumbered ? "list-step" : "list-tip"}>
-          <Text type="supporting" color="secondary" textWrap="pretty">{t(`${prefix}.${item}`)}</Text>
-        </HStack>
-      ))}
-    </VStack>
-  );
-}
-
 /** Explains the test below the tool; also gives search engines real content. */
 function BassGuide({ t }) {
+  const ranges = BASS_BANDS.map((band) => ({
+    key: band.key,
+    tone: band.tone,
+    term: `${t(`bass.bands.${band.key}`)} (${band.min}–${band.max} Hz)`,
+    body: t(`bass.guide.ranges.${band.key}`),
+  }));
   return (
     <VStack gap={4}>
       <Heading level={2}>{t("bass.guide.title")}</Heading>
       <Grid columns={{ minWidth: 300, max: 2 }} gap={4}>
         <GuideCard title={t("bass.guide.whatTitle")}>
-          <Text type="supporting" color="secondary" as="p" display="block" textWrap="pretty">{t("bass.guide.what")}</Text>
+          <GuideText>{t("bass.guide.what")}</GuideText>
         </GuideCard>
         <GuideCard title={t("bass.guide.rangesTitle")}>
-          <VStack gap={2} as="ul" className="plain-list">
-            {BASS_BANDS.map((band) => (
-              <HStack key={band.key} as="li" gap={2} vAlign="start">
-                <span className={`tone-dot is-${band.tone}`} aria-hidden="true" />
-                <Text type="supporting" color="secondary" textWrap="pretty">
-                  <Text weight="semibold" color="primary">{`${t(`bass.bands.${band.key}`)} (${band.min}–${band.max} Hz): `}</Text>
-                  {t(`bass.guide.ranges.${band.key}`)}
-                </Text>
-              </HStack>
-            ))}
-          </VStack>
+          <GuideTerms items={ranges} />
         </GuideCard>
         <GuideCard title={t("bass.guide.howTitle")}>
           <GuideList prefix="bass.guide.steps" items={STEPS} isNumbered t={t} />

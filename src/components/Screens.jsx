@@ -13,6 +13,7 @@ import { ArrowRight } from "lucide-react";
 import { useMediaDevices } from "../lib/media.js";
 import { TESTS } from "../lib/tests.js";
 import { useLab } from "./AppFrame.jsx";
+import { TestGuide } from "./TestGuide.jsx";
 
 /** Loads one named export as its own chunk, so each test page only downloads its own code. */
 const load = (loader, name) => dynamic(() => loader().then((module) => module[name]));
@@ -36,9 +37,9 @@ const SIMPLE_TESTS = {
   "mouse-polling-rate-test": load(() => import("../tests/MouseChecks.jsx"), "PollingTest"),
   gamepad: load(() => import("../tests/GamepadTest.jsx"), "GamepadTest"),
   "stick-drift-test": load(() => import("../tests/GamepadTest.jsx"), "StickDriftTest"),
-  "dead-pixel-test": load(() => import("../tests/DisplayChecks.jsx"), "DeadPixelTest"),
-  "refresh-rate-test": load(() => import("../tests/DisplayChecks.jsx"), "RefreshRateTest"),
-  "monitor-ghosting-test": load(() => import("../tests/DisplayChecks.jsx"), "GhostingTest"),
+  "dead-pixel-test": load(() => import("../tests/DeadPixelTest.jsx"), "DeadPixelTest"),
+  "refresh-rate-test": load(() => import("../tests/RefreshRateTest.jsx"), "RefreshRateTest"),
+  "monitor-ghosting-test": load(() => import("../tests/GhostingTest.jsx"), "GhostingTest"),
   speed: load(() => import("../tests/SpeedTest.jsx"), "SpeedTest"),
 };
 
@@ -51,11 +52,16 @@ function MediaTest({ id, t }) {
   return <MicTest devices={devices.audio} refreshDevices={devices.refresh} t={t} />;
 }
 
-/** Renders one hardware test with the translator. */
+/** Renders one hardware test with the translator, followed by its guide when it has one. */
 export function TestScreen({ id }) {
   const { t } = useLab();
   const Test = SIMPLE_TESTS[id];
-  return Test ? <Test t={t} /> : <MediaTest id={id} t={t} />;
+  return (
+    <VStack gap={10}>
+      {Test ? <Test t={t} /> : <MediaTest id={id} t={t} />}
+      <TestGuide id={id} />
+    </VStack>
+  );
 }
 
 function TestCard({ test, t }) {

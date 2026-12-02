@@ -160,9 +160,29 @@ test.describe("mouse tests", () => {
 });
 
 test.describe("display tests", () => {
-  test("the dead pixel test cycles colors and exits with Escape", async ({ page }) => {
+  test("the small screen steps through colors and a swatch picks one", async ({ page }) => {
     await open(page, "/dead-pixel-test/");
-    await page.getByRole("button", { name: t("deadPixel.start") }).click();
+    const preview = page.locator(".pixel-screen");
+    await expect(preview).toHaveCSS("background-color", "rgb(0, 0, 0)");
+    await preview.click();
+    await expect(preview).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await page.keyboard.press("ArrowRight");
+    await expect(preview).toHaveCSS("background-color", "rgb(255, 0, 0)");
+    await page.getByRole("button", { name: t("deadPixel.names.cyan") }).click();
+    await expect(preview).toHaveCSS("background-color", "rgb(0, 255, 255)");
+  });
+
+  test("the pixel fixer flashes a square and stops", async ({ page }) => {
+    await open(page, "/dead-pixel-test/");
+    await page.getByRole("button", { name: t("deadPixel.fixer.start") }).click();
+    await expect(page.locator(".pixel-screen .pixel-fixer")).toHaveCount(1);
+    await page.getByRole("button", { name: t("deadPixel.fixer.stop") }).click();
+    await expect(page.locator(".pixel-fixer")).toHaveCount(0);
+  });
+
+  test("full screen cycles colors and exits with Escape", async ({ page }) => {
+    await open(page, "/dead-pixel-test/");
+    await page.getByRole("radio", { name: t("deadPixel.start") }).click();
     const overlay = page.locator(".pixel-overlay");
     await expect(overlay).toBeVisible();
     await expect(overlay).toHaveCSS("background-color", "rgb(0, 0, 0)");
@@ -172,9 +192,22 @@ test.describe("display tests", () => {
     await expect(overlay).toHaveCount(0);
   });
 
-  test("the refresh rate test reports a frequency", async ({ page }) => {
+  test("the refresh rate test reports a frequency, tier and guide", async ({ page }) => {
     await open(page, "/refresh-rate-test/");
     await expect(page.locator("text=/^\\d+ Hz$/").first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".tone-pill")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Refresh rate guide" })).toBeVisible();
+  });
+
+  test("the ghosting test switches modes and pauses", async ({ page }) => {
+    await open(page, "/monitor-ghosting-test/");
+    const label = page.locator(".ghost-stage .pixel-label");
+    await expect(label).toHaveText(`${t("ghosting.modes.chase")} · 960 px/s`);
+    await page.getByRole("radio", { name: t("ghosting.modes.compare") }).click();
+    await page.getByRole("radio", { name: t("ghosting.speeds.fast") }).click();
+    await expect(label).toHaveText(`${t("ghosting.modes.compare")} · 1440 px/s`);
+    await page.getByRole("button", { name: t("ghosting.pause") }).click();
+    await expect(page.getByText(t("ghosting.paused")).first()).toBeVisible();
   });
 });
 
