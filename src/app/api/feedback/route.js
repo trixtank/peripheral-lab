@@ -2,8 +2,9 @@ import { appendFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { clientKey, createRateLimiter, isSameOrigin, jsonResponse, readBodyWithLimit } from "../../../lib/apiGuards.js";
 
-// Writes to the local filesystem, so this route needs the Node.js runtime. On serverless hosts
-// the disk is read-only or temporary: replace the write below with a database or form service.
+// Local fallback only: when NEXT_PUBLIC_WEB3FORMS_KEY is set (as on the hosted site) the browser
+// sends feedback to Web3Forms and never calls this route. Hosts like Cloudflare have no lasting
+// disk, so a write there fails and the route answers 500.
 export const runtime = "nodejs";
 
 const FEEDBACK_FILE = process.env.FEEDBACK_FILE || path.join(process.cwd(), "feedback.jsonl");
@@ -34,7 +35,8 @@ function parseJson(text) {
 
 async function isFileFull() {
   try {
-    return (await stat(FEEDBACK_FILE)).size > MAX_FILE_BYTES;
+    // turbopackIgnore: the path is chosen at run time, so don't bundle the whole project for it.
+    return (await stat(/* turbopackIgnore: true */ FEEDBACK_FILE)).size > MAX_FILE_BYTES;
   } catch {
     return false; // No file yet.
   }
@@ -60,7 +62,7 @@ export async function POST(request) {
   // One JSON object per line: newlines inside the message are escaped, so entries cannot be forged.
   const entry = `${JSON.stringify({ time: new Date().toISOString(), page: result.page, message: result.message })}\n`;
   try {
-    await appendFile(FEEDBACK_FILE, entry, "utf8");
+    await appendFile(/* turbopackIgnore: true */ FEEDBACK_FILE, entry, "utf8");
     return jsonResponse({ ok: true }, 200);
   } catch (error) {
     console.error("Could not save feedback", error);

@@ -1,0 +1,15 @@
+// Cloudflare Workers settings for the OpenNext build (https://opennext.js.org/cloudflare).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "peripheral-lab",
+  // Built by `opennextjs-cloudflare build`; don't change these two.
+  "main": ".open-next/worker.js",
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // nodejs_compat is required by Next.js; 2025-05-05 or later avoids a known FinalizationRegistry error.
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": { "enabled": true }
+}

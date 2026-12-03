@@ -6,12 +6,16 @@
     "start": "next start -p 5190 -H 127.0.0.1",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.17",
     "@astryxdesign/core": "^0.7.17",
     "@astryxdesign/theme-neutral": "^0.7.17",
+    "@opennextjs/cloudflare": "1.20.19",
     "@stylexjs/stylex": "^0.19.2",
     "lucide-react": "1.85.0",
     "next": "^16.4.6",
@@ -21,6 +25,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.170.0"
   }
 }

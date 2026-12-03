@@ -97,7 +97,15 @@ http://127.0.0.1:5190/
 
 ## Deployment
 
-Vercel runs Next.js with no extra setup; Netlify and Cloudflare also support it.
+The site is set up for **Cloudflare Workers** through the [OpenNext adapter](https://opennext.js.org/cloudflare) (`wrangler.jsonc`, `open-next.config.ts`).
+
+- `npm run cf:preview` builds the Cloudflare version and runs it locally on Cloudflare's runtime at http://127.0.0.1:8787.
+- `npm run cf:deploy` builds and deploys from your computer (needs `npx wrangler login` once).
+- To deploy on every push instead, connect the GitHub repository in the Cloudflare dashboard (Workers & Pages → Create → Import a repository) with build command `npx @opennextjs/cloudflare build` and deploy command `npx @opennextjs/cloudflare deploy`.
+- `NEXT_PUBLIC_…` settings are baked in when the site is built, so add them under **Build variables and secrets** in the Cloudflare dashboard, not only as runtime variables.
+- The Workers free plan allows a 3 MiB (compressed) bundle; this site is about 2.4 MiB, mostly the link preview image generator. Check with `npx wrangler deploy --dry-run --outdir .wrangler/dry-run`.
+- Headers for files Cloudflare serves directly (`/_next/static`, `public/`) are in `public/_headers`; page headers come from `next.config.mjs`.
+- Leave "I'm Under Attack" mode and Bot Fight Mode off so visitors never see a browser check.
 
 Before going live:
 

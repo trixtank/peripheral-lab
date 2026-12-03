@@ -11,3 +11,8 @@ feedback.jsonl
 coverage
 test-results
 playwright-report
+
+# Cloudflare (OpenNext and Wrangler)
+.open-next
+.wrangler
+.dev.vars

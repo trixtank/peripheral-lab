@@ -9,7 +9,8 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 const COLORS = { background: "#0b0f19", panel: "#151b2b", text: "#f5f7fb", muted: "#9aa4b8", accent: "#10b981" };
 
 async function logoDataUrl() {
-  const svg = await readFile(path.join(process.cwd(), "public", "peripheral-lab-icon.svg"));
+  // Runs at build time, when the preview images are pre-rendered.
+  const svg = await readFile(/* turbopackIgnore: true */ path.join(process.cwd(), "public", "peripheral-lab-icon.svg"));
   return `data:image/svg+xml;base64,${svg.toString("base64")}`;
 }
 
