@@ -37,18 +37,18 @@ export const TESTS = [
     path: "/mic/",
     section: "media",
     icon: Mic,
-    seoTitle: "Microphone Test – Check Your Mic Online",
+    seoTitle: "Mic Test – Free Online Microphone Check",
     seoDescription:
-      "Free online microphone test. See a live input level, record a short sample, and play it back to hear how you sound. No download needed.",
+      "Free online mic test and microphone check. See a live input level, record a short sample and play it back to hear how you sound. No download needed.",
   },
   {
     id: "decibel-meter",
     path: "/decibel-meter/",
     section: "media",
     icon: AudioLines,
-    seoTitle: "Decibel Meter – Measure Sound Level Online (dB)",
+    seoTitle: "Decibel Meter Online – Free Sound Level Meter (dB)",
     seoDescription:
-      "Measure noise levels in real time with your microphone. See live dB, peak, average and minimum readings, a 15-second history and a loudness guide.",
+      "Free online decibel meter and noise level meter. See live dB, peak, average and minimum readings from your microphone, with a 15-second history and loudness guide.",
   },
   {
     id: "audio",
@@ -56,9 +56,9 @@ export const TESTS = [
     path: "/audio/",
     section: "media",
     icon: Headphones,
-    seoTitle: "Audio Test – Left/Right Headphone & Stereo Speaker Test",
+    seoTitle: "Speaker & Headphone Test – Left/Right Audio Test",
     seoDescription:
-      "Check that your headphones or speakers play the left and right channels correctly, run a stereo sweep, and test balance with music tracks.",
+      "Free left/right speaker and headphone test. Check each audio channel plays from the correct side, run a stereo sweep and test balance with music tracks.",
   },
   {
     id: "bass-test",
@@ -75,9 +75,9 @@ export const TESTS = [
     path: "/webcam/",
     section: "media",
     icon: Camera,
-    seoTitle: "Webcam Test – Check Your Camera Online",
+    seoTitle: "Webcam Test – Free Online Camera Check",
     seoDescription:
-      "Free online webcam test. See a live camera preview, switch between cameras, and check the resolution and frame rate your camera delivers.",
+      "Free online webcam test and camera check. See a live preview, switch between cameras, and check the resolution and frame rate your camera delivers.",
   },
   {
     id: "dead-pixel-test",
@@ -94,16 +94,16 @@ export const TESTS = [
     path: "/refresh-rate-test/",
     section: "display",
     icon: MonitorPlay,
-    seoTitle: "Refresh Rate Test – Check Your Monitor's Hz",
+    seoTitle: "Refresh Rate Test – Check Your Monitor Hz (60–360 Hz)",
     seoDescription:
-      "Measure your display's real refresh rate in your browser and confirm your 60, 120, 144, 165 or 240 Hz monitor is running at the speed you paid for.",
+      "Free monitor Hz test. Measure your display's real refresh rate and confirm your 60, 120, 144, 165 or 240 Hz screen runs at the speed you paid for.",
   },
   {
     id: "monitor-ghosting-test",
     path: "/monitor-ghosting-test/",
     section: "display",
     icon: Ghost,
-    seoTitle: "Monitor Ghosting Test – Check Motion Blur & Trails",
+    seoTitle: "Monitor Ghosting Test – Motion Blur & Response Time Check",
     seoDescription:
       "Watch shapes move across your screen at different speeds and backgrounds to spot ghosting, inverse ghosting (overshoot) and motion blur.",
   },
@@ -113,9 +113,9 @@ export const TESTS = [
     path: "/keyboard/",
     section: "keyboard",
     icon: Keyboard,
-    seoTitle: "Keyboard Tester – Check Every Key Online",
+    seoTitle: "Keyboard Test – Free Online Key Tester",
     seoDescription:
-      "Press keys and watch them light up on a full keyboard layout. Find dead keys, check modifiers and key repeat, and track every key you have tested.",
+      "Free online keyboard tester. Press keys and watch them light up on a full layout to find dead keys, check modifiers and key repeat, and track every key.",
   },
   {
     id: "keyboard-chatter-test",
@@ -141,9 +141,9 @@ export const TESTS = [
     path: "/mouse/",
     section: "mouse",
     icon: MousePointer2,
-    seoTitle: "Mouse Tester – Test Buttons, Scroll Wheel & Double-Click",
+    seoTitle: "Mouse Test – Free Online Mouse Button & Click Tester",
     seoDescription:
-      "Test left, right, middle, back and forward mouse buttons, the scroll wheel, and double-click in your browser. Each tested part stays highlighted.",
+      "Free online mouse tester. Check left, right, middle, back and forward buttons, the scroll wheel and double-click. Each tested part stays highlighted.",
   },
   {
     id: "mouse-double-click-test",
@@ -196,9 +196,9 @@ export const TESTS = [
     path: "/gamepad/",
     section: "gamepad",
     icon: Gamepad2,
-    seoTitle: "Gamepad Tester – Test Controller Buttons, Sticks & Vibration",
+    seoTitle: "Controller Tester – Gamepad Test for Xbox, PS5 & PC",
     seoDescription:
-      "Connect a controller and test every button, both analog sticks, triggers and vibration on a live diagram. Works with Xbox, PlayStation and more.",
+      "Free online controller and gamepad tester. Test every button, both sticks, triggers and vibration on a live diagram. Works with Xbox, PlayStation and more.",
   },
   {
     id: "stick-drift-test",
@@ -215,9 +215,9 @@ export const TESTS = [
     path: "/speed/",
     section: "network",
     icon: Gauge,
-    seoTitle: "Internet Speed Test – Download, Upload & Latency",
+    seoTitle: "Internet Speed Test – Check Download, Upload & Ping",
     seoDescription:
-      "Measure your internet download speed, upload speed and latency in about 15 seconds, averaged over several samples for a steadier result.",
+      "Free internet speed test. Measure your download speed, upload speed and ping (latency) in about 15 seconds, averaged over several samples for accuracy.",
   },
 ];
 

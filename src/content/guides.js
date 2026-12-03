@@ -8,7 +8,7 @@
 export const GUIDES = {
   mic: {
     title: "Microphone test guide",
-    intro: "Check that your microphone is detected, picks up your voice clearly and isn't too quiet or clipping.",
+    intro: "Use this free mic test to check that your microphone is detected, picks up your voice clearly and isn't too quiet or clipping. It works as a quick mic check before calls, streams and recordings.",
     sections: [
       {
         title: "How to use",

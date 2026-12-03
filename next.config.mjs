@@ -1,3 +1,5 @@
+import { aliasRedirects } from "./src/lib/aliases.js";
+
 const isDev = process.env.NODE_ENV !== "production";
 
 // The speed test downloads from these hosts; everything else is same-origin.
@@ -44,6 +46,10 @@ const nextConfig = {
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
+  // Short and alternative addresses (/mic-test/, /speedtest/ ...) forward to each test's real page.
+  async redirects() {
+    return aliasRedirects();
   },
 };
 

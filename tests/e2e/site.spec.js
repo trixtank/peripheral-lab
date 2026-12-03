@@ -54,6 +54,20 @@ test.describe("every page", () => {
     await expect(page.getByRole("link", { name: t("notFound.home") })).toHaveAttribute("href", "/");
   });
 
+  test("alias addresses redirect permanently to the real test page", async ({ page, request }) => {
+    for (const [alias, target] of [["/mic-test/", "/mic/"], ["/mic-check/", "/mic/"], ["/speedtest/", "/speed/"], ["/controller-tester/", "/gamepad/"]]) {
+      const response = await request.get(alias, { maxRedirects: 0 });
+      expect(response.status(), alias).toBe(308);
+      expect(response.headers().location, alias).toBe(target);
+    }
+    // Without the slash, Next.js adds it first, then the alias rule applies.
+    const bare = await request.get("/mic-test", { maxRedirects: 0 });
+    expect(bare.headers().location).toBe("/mic-test/");
+    await page.goto("/mic-check");
+    await expect(page).toHaveURL(/\/mic\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(testHeading(t, "mic"));
+  });
+
   test("the privacy page loads and is linked from the menu", async ({ page }) => {
     const errors = watchErrors(page);
     await open(page, "/");
