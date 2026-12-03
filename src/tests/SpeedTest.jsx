@@ -7,7 +7,7 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
-import { ArrowDown, ArrowUp, Gauge, Play, Timer } from "lucide-react";
+import { ArrowDown, ArrowUp, Gauge, Play, Timer, X } from "lucide-react";
 import { TestPage } from "../components/TestPage.jsx";
 import { testHeading } from "../i18n.js";
 
@@ -28,6 +28,8 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const average = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 async function timedFetch(url, timeout, signal) {
+  // An abort listener added after cancelling would never fire, so don't start a request at all.
+  signal.throwIfAborted();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   const abort = () => controller.abort();
@@ -184,12 +186,19 @@ export function SpeedTest({ t }) {
     }
   };
 
+  /** Stops every request at once and keeps whatever was measured so far. */
+  const cancel = () => {
+    controllerRef.current?.abort();
+    setState((current) => ({ ...current, phase: "cancelled", progress: 0 }));
+  };
+
   const { phase } = state;
   const isRunning = phase === "preparing" || phase === "downloading" || phase === "uploading";
   const statusByPhase = {
     idle: { label: t("status.ready"), tone: "neutral" },
     done: { label: t("status.complete"), tone: "ok" },
     failed: { label: t("status.failed"), tone: "bad" },
+    cancelled: { label: t("status.cancelled"), tone: "neutral" },
   };
   const status = statusByPhase[phase] || { label: t("status.running"), tone: "working" };
   const progressLabel = phase === "done" ? t("speed.done", { samples: state.samples }) : t(`speed.${phase}`);
@@ -228,7 +237,12 @@ export function SpeedTest({ t }) {
               isLoading={isRunning}
               onClick={run}
             />
-            <Text type="supporting" color="secondary">{t("speed.note")}</Text>
+            {isRunning && (
+              <Button variant="secondary" size="lg" label={t("speed.cancel")} icon={<Icon icon={X} />} onClick={cancel} />
+            )}
+            <Text type="supporting" color="secondary">
+              {phase === "cancelled" ? t("speed.cancelledNote") : t("speed.note")}
+            </Text>
           </HStack>
         </VStack>
       </Card>

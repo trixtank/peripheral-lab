@@ -242,10 +242,11 @@ test.describe("display tests", () => {
 test.describe("speed test", () => {
   /** Answers Cloudflare's endpoints locally so the test sends no real traffic and runs at a known speed. */
   async function fakeCloudflare(page, { isUploadBlocked = false } = {}) {
-    const calls = { cloudflareUploads: 0, siteUploads: 0 };
-    await page.route("https://speed.cloudflare.com/__down**", (route) =>
-      route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: Buffer.alloc(200_000) }),
-    );
+    const calls = { downloads: 0, cloudflareUploads: 0, siteUploads: 0 };
+    await page.route("https://speed.cloudflare.com/__down**", (route) => {
+      calls.downloads += 1;
+      return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: Buffer.alloc(200_000) });
+    });
     await page.route("https://speed.cloudflare.com/__up**", (route) => {
       calls.cloudflareUploads += 1;
       if (isUploadBlocked) return route.abort("blockedbyclient");
@@ -266,6 +267,22 @@ test.describe("speed test", () => {
     await expect(page.getByText(t("status.complete"))).toBeVisible({ timeout: 30_000 });
     expect(calls.cloudflareUploads).toBeGreaterThan(0);
     expect(calls.siteUploads).toBe(0);
+  });
+
+  test("Cancel stops a running test right away", async ({ page }) => {
+    const calls = await fakeCloudflare(page);
+    await open(page, "/speed/");
+    await page.getByRole("button", { name: t("speed.start") }).click();
+    const cancel = page.getByRole("button", { name: t("speed.cancel") });
+    await expect(cancel).toBeVisible();
+    await cancel.click();
+    await expect(page.getByText(t("status.cancelled")).first()).toBeVisible();
+    await expect(cancel).toHaveCount(0);
+    await expect(page.getByRole("button", { name: t("speed.again") })).toBeEnabled();
+    // No more traffic once cancelled.
+    const atCancel = { ...calls };
+    await page.waitForTimeout(1500);
+    expect(calls).toEqual(atCancel);
   });
 
   test("falls back to this site when Cloudflare uploads are blocked", async ({ page }) => {

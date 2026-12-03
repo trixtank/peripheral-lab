@@ -169,6 +169,7 @@ const en = {
     running: "Running",
     complete: "Complete",
     failed: "Failed",
+    cancelled: "Cancelled",
     detected: "Detected",
     notDetected: "Not detected",
   },
@@ -351,6 +352,8 @@ const en = {
     diagram: "Mouse diagram",
   },
   speed: {
+    cancel: "Cancel",
+    cancelledNote: "Test cancelled. Any results shown are from before you stopped it.",
     download: "Download",
     upload: "Upload",
     latency: "Latency",
