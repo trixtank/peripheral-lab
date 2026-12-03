@@ -136,7 +136,8 @@ describe("sitemap and robots", () => {
     const urls = sitemap().map((entry) => entry.url);
     expect(urls).toContain(`${SITE_URL}/`);
     TESTS.forEach((test) => expect(urls).toContain(`${SITE_URL}${test.path}`));
-    expect(urls).toHaveLength(TESTS.length + 1);
+    expect(urls).toContain(`${SITE_URL}/privacy/`);
+    expect(urls).toHaveLength(TESTS.length + 2);
   });
 
   it("allows pages, blocks the API and points to the sitemap", () => {

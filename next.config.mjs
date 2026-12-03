@@ -2,6 +2,8 @@ const isDev = process.env.NODE_ENV !== "production";
 
 // The speed test downloads from these hosts; everything else is same-origin.
 const SPEED_TEST_HOSTS = "https://speed.cloudflare.com https://upload.wikimedia.org";
+// The feedback form posts here from the browser when NEXT_PUBLIC_WEB3FORMS_KEY is set.
+const FEEDBACK_HOST = "https://api.web3forms.com";
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -12,7 +14,7 @@ const CONTENT_SECURITY_POLICY = [
   "font-src 'self' data:",
   // Generated test tones are blob: URLs; the webcam preview is a media stream.
   "media-src 'self' blob: mediastream:",
-  `connect-src 'self' ${SPEED_TEST_HOSTS}${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${SPEED_TEST_HOSTS} ${FEEDBACK_HOST}${isDev ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -28,6 +30,9 @@ const SECURITY_HEADERS = [
     key: "Permissions-Policy",
     value: "camera=(self), microphone=(self), fullscreen=(self), gamepad=(self), geolocation=(), payment=(), usb=()",
   },
+  // Tells browsers to use HTTPS only for a year. Browsers ignore it over plain HTTP, so local runs are unaffected.
+  // Not sent in development, where a stray HTTPS proxy could otherwise pin localhost to HTTPS.
+  ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
 ];
 
 /** @type {import('next').NextConfig} */

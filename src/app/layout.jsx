@@ -16,13 +16,15 @@ export const metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  icons: { icon: "/peripheral-lab-icon.svg" },
+  // favicon.ico, icon.svg and apple-icon.png in this folder are picked up automatically, as are the
+  // opengraph-image files that draw the link preview pictures.
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     title: `${SITE_NAME} – Free Online Hardware Tests`,
     description: SITE_DESCRIPTION,
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport = {

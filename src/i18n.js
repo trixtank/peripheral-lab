@@ -14,12 +14,18 @@ const en = {
       network: "Network",
     },
     feedback: "Send feedback",
+    privacy: "Privacy",
     theme: "Theme",
     language: "Language",
     light: "Light",
     dark: "Dark",
     system: "System",
     howTo: "How to test",
+  },
+  notFound: {
+    title: "Page not found",
+    body: "This page doesn't exist or has moved. Pick a test below, or find every test in the menu.",
+    home: "Go to the homepage",
   },
   home: {
     title: "Test your hardware in the browser",

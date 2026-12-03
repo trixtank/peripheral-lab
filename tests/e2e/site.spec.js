@@ -47,9 +47,33 @@ test.describe("every page", () => {
     }
   });
 
-  test("unknown pages return 404", async ({ page }) => {
+  test("unknown pages return 404 with a way back", async ({ page }) => {
     const response = await page.goto("/not-a-real-test/");
     expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("notFound.title"));
+    await expect(page.getByRole("link", { name: t("notFound.home") })).toHaveAttribute("href", "/");
+  });
+
+  test("the privacy page loads and is linked from the menu", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page, "/");
+    await page.getByRole("link", { name: t("app.privacy") }).click();
+    await expect(page).toHaveURL(/\/privacy\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy policy");
+    expect(errors).toEqual([]);
+  });
+
+  test("icons, app manifest and link preview images are served", async ({ page, request }) => {
+    for (const path of ["/favicon.ico", "/icon.svg", "/apple-icon.png", "/icons/icon-512.png", "/manifest.webmanifest"]) {
+      expect((await request.get(path)).status(), path).toBe(200);
+    }
+    for (const path of ["/opengraph-image", "/mic/opengraph-image"]) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()["content-type"], path).toContain("image/png");
+    }
+    await page.goto("/mic/");
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/mic\/opengraph-image/);
   });
 
   test("responses carry the security headers", async ({ page }) => {
@@ -59,6 +83,7 @@ test.describe("every page", () => {
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["permissions-policy"]).toContain("camera=(self)");
     expect(headers["x-powered-by"]).toBeUndefined();
+    expect(headers["strict-transport-security"]).toBe("max-age=31536000");
   });
 });
 
@@ -85,11 +110,14 @@ test.describe("navigation and settings", () => {
   });
 
   test("feedback validates and confirms without writing to disk", async ({ page }) => {
+    // Feedback goes to Web3Forms when the build has a key, otherwise to this site. Both are faked, so nothing is sent.
     let submitted = null;
-    await page.route("**/api/feedback/", async (route) => {
+    const answer = (body) => async (route) => {
       submitted = route.request().postDataJSON();
-      await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
-    });
+      await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
+    };
+    await page.route("**/api/feedback/", answer('{"ok":true}'));
+    await page.route("https://api.web3forms.com/**", answer('{"success":true}'));
     await open(page, "/mic/");
     await page.getByRole("button", { name: t("app.feedback") }).first().click();
     const dialog = page.getByRole("dialog");
@@ -98,7 +126,7 @@ test.describe("navigation and settings", () => {
     await dialog.getByRole("textbox").fill("The DPI test is great");
     await dialog.getByRole("button", { name: t("feedbackDialog.send") }).click();
     await expect(dialog.getByText(t("feedbackDialog.sent")).first()).toBeVisible();
-    expect(submitted).toEqual({ message: "The DPI test is great", page: "/mic/" });
+    expect(submitted).toMatchObject({ message: "The DPI test is great", page: "/mic/" });
   });
 });
 

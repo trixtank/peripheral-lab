@@ -15,14 +15,14 @@ import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdes
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Theme } from "@astryxdesign/core/theme";
-import { Languages, MessageSquare, Monitor, Moon, ScanLine, Sun } from "lucide-react";
+import { Languages, MessageSquare, Monitor, Moon, ScanLine, ShieldCheck, Sun } from "lucide-react";
 import { defaultThemeSlug, themes } from "../astryx-themes";
 import { LANGUAGES, createTranslator } from "../i18n.js";
+import { FEEDBACK_MAX_LENGTH, sendFeedback } from "../lib/feedback.js";
 import { SECTIONS, TESTS } from "../lib/tests.js";
 
 const PREFS_KEY = "peripheral-lab:prefs";
 const DEFAULT_PREFS = { mode: "dark", language: "en" };
-const FEEDBACK_MAX_LENGTH = 5000;
 
 const THEME_MODES = [
   { id: "system", icon: Monitor },
@@ -67,23 +67,13 @@ function FeedbackDialog({ isOpen, onOpenChange, t }) {
   };
 
   const submit = async () => {
-    const text = message.trim();
-    if (!text) {
-      setResult({ type: "error", message: t("feedbackDialog.empty") });
-      return;
-    }
-    try {
-      const response = await fetch("/api/feedback/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, page: window.location.pathname }),
-      });
-      if (!response.ok) throw new Error(`Feedback request failed with ${response.status}`);
+    const outcome = await sendFeedback({ message, page: window.location.pathname });
+    if (outcome.ok) {
       setMessage("");
       setResult({ type: "success", message: t("feedbackDialog.sent") });
-    } catch {
-      setResult({ type: "error", message: t("feedbackDialog.failed") });
+      return;
     }
+    setResult({ type: "error", message: t(outcome.reason === "empty" ? "feedbackDialog.empty" : "feedbackDialog.failed") });
   };
 
   return (
@@ -179,6 +169,7 @@ export function AppFrame({ children }) {
         <VStack gap={2}>
           <SideNavSection title={t("app.feedback")} isHeaderHidden>
             <SideNavItem label={t("app.feedback")} icon={MessageSquare} onClick={() => setIsFeedbackOpen(true)} />
+            <SideNavItem label={t("app.privacy")} icon={ShieldCheck} href="/privacy/" isSelected={pathname.startsWith("/privacy")} />
           </SideNavSection>
           <PreferenceMenus
             mode={prefs.mode}

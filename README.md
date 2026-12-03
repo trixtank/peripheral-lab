@@ -88,7 +88,7 @@ http://127.0.0.1:5190/
 
 ## Notes
 
-- Feedback is saved locally to `feedback.jsonl`, one JSON object per line (set `FEEDBACK_FILE` to change the path). Older entries in `feedback.txt` are left as they were.
+- Feedback is emailed to you through [Web3Forms](https://web3forms.com) when `NEXT_PUBLIC_WEB3FORMS_KEY` is set. The browser sends it directly, because the Web3Forms free plan only accepts browser submissions; the key is public by design. Without a key (for example when running locally), feedback is saved to `feedback.jsonl`, one JSON object per line (set `FEEDBACK_FILE` to change the path).
 - The API routes allow 5 feedback messages and 40 speed-test uploads per visitor per minute, reject requests from other websites, and stop writing feedback once the file reaches 50 MB.
 - Every response sends security headers (Content-Security-Policy, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), configured in `next.config.mjs`.
 - Browser permissions are required for microphone, webcam, audio device selection, and gamepad detection.
@@ -102,7 +102,7 @@ Vercel runs Next.js with no extra setup; Netlify and Cloudflare also support it.
 Before going live:
 
 - Set `NEXT_PUBLIC_SITE_URL` to the public address (for example `https://example.com`) so canonical links and the sitemap point to the real domain.
-- Replace the `feedback.jsonl` write in `src/app/api/feedback/route.js` with a form service or database; serverless hosts cannot write to local files.
+- Create a free Web3Forms access key for the email address that should receive feedback, and set it as `NEXT_PUBLIC_WEB3FORMS_KEY`. Serverless hosts cannot write the local `feedback.jsonl` file, so without a key the feedback form will fail. See `.env.example` for all settings.
 - The rate limits are kept in memory per server instance. On serverless hosting, move them to a shared store (for example Upstash Redis) for a strict limit.
 - The speed test downloads from and uploads to Cloudflare (`speed.cloudflare.com`), so it uses none of your hosting bandwidth. Your own `/api/speed-upload/` is only a fallback for networks that block Cloudflare.
-- Add `Strict-Transport-Security` to the headers in `next.config.mjs` once the site is served over HTTPS.
+- `Strict-Transport-Security` (HTTPS only, one year) is sent by the production build. Hosts serve over HTTPS by default, so nothing to do; browsers ignore it over plain HTTP.
