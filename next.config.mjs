@@ -11,17 +11,21 @@ const ALTERNATE_HOSTS = "(?:www\\.isdeviceworking\\.com|peripheral-lab\\.anush36
 const SPEED_TEST_HOSTS = "https://speed.cloudflare.com https://upload.wikimedia.org";
 // The feedback form posts here from the browser when NEXT_PUBLIC_WEB3FORMS_KEY is set.
 const FEEDBACK_HOST = "https://api.web3forms.com";
+// Cloudflare Web Analytics (cookie-free): Cloudflare adds its beacon script to every page at the edge,
+// loaded from the first host, and the beacon reports page views to the second.
+const ANALYTICS_SCRIPT_HOST = "https://static.cloudflareinsights.com";
+const ANALYTICS_REPORT_HOST = "https://cloudflareinsights.com";
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   // Next.js injects small inline bootstrap scripts; dev mode also needs eval for fast refresh.
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${ANALYTICS_SCRIPT_HOST}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   // Generated test tones are blob: URLs; the webcam preview is a media stream.
   "media-src 'self' blob: mediastream:",
-  `connect-src 'self' ${SPEED_TEST_HOSTS} ${FEEDBACK_HOST}${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${SPEED_TEST_HOSTS} ${FEEDBACK_HOST} ${ANALYTICS_REPORT_HOST}${isDev ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

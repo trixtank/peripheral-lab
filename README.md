@@ -106,6 +106,7 @@ The site is set up for **Cloudflare Workers** through the [OpenNext adapter](htt
 - The Workers free plan allows a 3 MiB (compressed) bundle; this site is about 2.4 MiB, mostly the link preview image generator. Check with `npx wrangler deploy --dry-run --outdir .wrangler/dry-run`.
 - Headers for files Cloudflare serves directly (`/_next/static`, `public/`) are in `public/_headers`; page headers come from `next.config.mjs`.
 - Leave "I'm Under Attack" mode and Bot Fight Mode off so visitors never see a browser check.
+- Visits are counted with **Cloudflare Web Analytics** (no cookies), set up in the dashboard under Analytics → Web analytics with automatic setup: Cloudflare adds its beacon script to each page at the edge, so there is nothing in the code except the two Content-Security-Policy entries in `next.config.mjs` (`static.cloudflareinsights.com` for the script, `cloudflareinsights.com` for the reports). Removing them silently stops the counting.
 
 Before going live:
 

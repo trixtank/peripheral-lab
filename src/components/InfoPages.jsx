@@ -11,7 +11,7 @@ import { TESTS } from "../lib/tests.js";
 import { GuideText } from "./Guide.jsx";
 import { useLab } from "./AppFrame.jsx";
 
-export const PRIVACY_UPDATED = "December 2, 2026";
+export const PRIVACY_UPDATED = "December 5, 2026";
 
 // Kept in English like the test guides; it describes what the site actually does, so update it with any change.
 const PRIVACY_SECTIONS = [
@@ -40,7 +40,10 @@ const PRIVACY_SECTIONS = [
   },
   {
     title: "Analytics and advertising",
-    text: "We don't use analytics or advertising cookies. If that changes, we'll update this page first and ask for consent where the law requires it.",
+    text: [
+      "We count visits with Cloudflare Web Analytics so we know which tests people use. It sets no cookies, doesn't use your browser's storage and doesn't follow you across sites. It records things like the page address, the site you came from, your browser type, your country and how fast the page loaded, and we only see totals, not individual visitors.",
+      "We don't show ads. If that changes, we'll update this page first and ask for consent where the law requires it.",
+    ],
   },
   {
     title: "Questions and changes",

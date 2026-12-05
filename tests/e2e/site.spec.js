@@ -105,6 +105,9 @@ test.describe("every page", () => {
     const response = await page.goto("/mic/");
     const headers = response?.headers() ?? {};
     expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    // Cloudflare Web Analytics: the beacon script it adds at the edge must be allowed to load and report.
+    expect(headers["content-security-policy"]).toMatch(/script-src [^;]*https:\/\/static\.cloudflareinsights\.com/);
+    expect(headers["content-security-policy"]).toMatch(/connect-src [^;]*https:\/\/cloudflareinsights\.com/);
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["permissions-policy"]).toContain("camera=(self)");
     expect(headers["x-powered-by"]).toBeUndefined();
