@@ -7,6 +7,8 @@
  * when running locally, the message goes to this site's /api/feedback/ route, which saves it to a file.
  */
 
+import { SITE_NAME } from "./tests.js";
+
 export const WEB3FORMS_URL = "https://api.web3forms.com/submit";
 export const LOCAL_FEEDBACK_URL = "/api/feedback/";
 export const FEEDBACK_MAX_LENGTH = 5000;
@@ -26,8 +28,8 @@ export function buildFeedbackRequest({ message, page, accessKey = DEFAULT_KEY })
   }
   const body = {
     access_key: accessKey,
-    subject: `Peripheral Lab feedback (${page || "/"})`,
-    from_name: "Peripheral Lab",
+    subject: `${SITE_NAME} feedback (${page || "/"})`,
+    from_name: SITE_NAME,
     page: page || "/",
     message,
   };

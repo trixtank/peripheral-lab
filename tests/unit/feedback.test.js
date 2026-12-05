@@ -21,7 +21,7 @@ describe("buildFeedbackRequest", () => {
       access_key: KEY,
       message: "Hi",
       page: "/mic/",
-      subject: "Peripheral Lab feedback (/mic/)",
+      subject: "Is Device Working? feedback (/mic/)",
     });
   });
 });

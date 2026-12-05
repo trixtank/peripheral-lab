@@ -2,9 +2,7 @@ import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "../styles.css";
 import { AppFrame } from "../components/AppFrame.jsx";
-import { SITE_URL } from "../lib/tests.js";
-
-const SITE_NAME = "Peripheral Lab";
+import { SITE_NAME, SITE_URL } from "../lib/tests.js";
 const SITE_DESCRIPTION =
   "Free online hardware tests: check your microphone, headphones, speakers, webcam, keyboard, mouse, gamepad and internet speed in your browser.";
 

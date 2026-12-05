@@ -2,6 +2,11 @@ import { aliasRedirects } from "./src/lib/aliases.js";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+// One public address: the www version and the old workers.dev address forward to the main domain,
+// so visitors and search engines always end up on the same URL. Other hosts (localhost) are untouched.
+const CANONICAL_ORIGIN = "https://isdeviceworking.com";
+const ALTERNATE_HOSTS = "(?:www\\.isdeviceworking\\.com|peripheral-lab\\.anush360\\.workers\\.dev)";
+
 // The speed test downloads from these hosts; everything else is same-origin.
 const SPEED_TEST_HOSTS = "https://speed.cloudflare.com https://upload.wikimedia.org";
 // The feedback form posts here from the browser when NEXT_PUBLIC_WEB3FORMS_KEY is set.
@@ -49,7 +54,15 @@ const nextConfig = {
   },
   // Short and alternative addresses (/mic-test/, /speedtest/ ...) forward to each test's real page.
   async redirects() {
-    return aliasRedirects();
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: ALTERNATE_HOSTS }],
+        destination: `${CANONICAL_ORIGIN}/:path*`,
+        permanent: true,
+      },
+      ...aliasRedirects(),
+    ];
   },
 };
 

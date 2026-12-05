@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createTranslator, testHeading } from "../../src/i18n.js";
-import { TESTS } from "../../src/lib/tests.js";
+import { SITE_NAME, TESTS } from "../../src/lib/tests.js";
 
 const t = createTranslator("en");
 
@@ -30,7 +30,7 @@ test.describe("every page", () => {
       const errors = watchErrors(page);
       const response = await page.goto(definition.path);
       expect(response?.status()).toBe(200);
-      await expect(page).toHaveTitle(`${definition.seoTitle} | Peripheral Lab`);
+      await expect(page).toHaveTitle(`${definition.seoTitle} | ${SITE_NAME}`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(testHeading(t, definition.id));
       await page.waitForTimeout(300);
       expect(errors).toEqual([]);
@@ -52,6 +52,17 @@ test.describe("every page", () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("notFound.title"));
     await expect(page.getByRole("link", { name: t("notFound.home") })).toHaveAttribute("href", "/");
+  });
+
+  test("the www and old workers.dev addresses forward to isdeviceworking.com", async ({ request }) => {
+    for (const host of ["www.isdeviceworking.com", "peripheral-lab.anush360.workers.dev"]) {
+      const response = await request.get("/mic/", { headers: { host }, maxRedirects: 0 });
+      expect(response.status(), host).toBe(308);
+      // The slash is re-added by the main domain; forcing it here would break files like /sitemap.xml.
+      expect(response.headers().location, host).toBe("https://isdeviceworking.com/mic");
+    }
+    // The local address is left alone.
+    expect((await request.get("/mic/", { maxRedirects: 0 })).status()).toBe(200);
   });
 
   test("alias addresses redirect permanently to the real test page", async ({ page, request }) => {

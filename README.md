@@ -1,6 +1,6 @@
-# Peripheral Lab
+# Is Device Working?
 
-Peripheral Lab is a browser-based hardware testing app for checking common computer peripherals in one place.
+[isdeviceworking.com](https://isdeviceworking.com) is a free, browser-based hardware testing site for checking common computer peripherals in one place. (The project started as "Peripheral Lab"; the Cloudflare Worker and repository keep that name.)
 
 It includes tests for:
 

@@ -3,7 +3,7 @@ import robots from "../../src/app/robots.js";
 import sitemap from "../../src/app/sitemap.js";
 import { GUIDES } from "../../src/content/guides.js";
 import { LANGUAGES, createTranslator, testHeading } from "../../src/i18n.js";
-import { SECTIONS, SITE_URL, TEST_IDS, TESTS, getTest } from "../../src/lib/tests.js";
+import { SECTIONS, SITE_NAME, SITE_URL, TEST_IDS, TESTS, getTest } from "../../src/lib/tests.js";
 
 const SEO_TITLE_MAX = 70;
 const SEO_DESCRIPTION_RANGE = [70, 170];
@@ -91,7 +91,7 @@ describe("translator", () => {
   });
 
   it("falls back to English for an unknown language", () => {
-    expect(createTranslator("xx")("app.name")).toBe("Peripheral Lab");
+    expect(createTranslator("xx")("app.name")).toBe(SITE_NAME);
   });
 
   it("returns the path for a missing string so gaps are visible", () => {

@@ -1,8 +1,8 @@
 import { createTranslator, testHeading } from "../../i18n.js";
 import { CARD_SIZE, renderSocialCard } from "../../lib/socialCard.jsx";
-import { TESTS, getTest } from "../../lib/tests.js";
+import { SITE_NAME, TESTS, getTest } from "../../lib/tests.js";
 
-export const alt = "Peripheral Lab hardware test";
+export const alt = `${SITE_NAME} hardware test`;
 export const size = CARD_SIZE;
 export const contentType = "image/png";
 export const dynamicParams = false;

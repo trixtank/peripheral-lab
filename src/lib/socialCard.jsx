@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
+import { SITE_NAME } from "./tests.js";
 
 /** Link preview size used by Facebook, WhatsApp, X, Discord and LinkedIn. */
 export const CARD_SIZE = { width: 1200, height: 630 };
@@ -36,7 +37,7 @@ export async function renderSocialCard({ title, subtitle }) {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <img src={logo} width={72} height={72} alt="" />
-          <div style={{ fontSize: 34, fontWeight: 700 }}>Peripheral Lab</div>
+          <div style={{ fontSize: 34, fontWeight: 700 }}>{SITE_NAME}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ fontSize: 72, fontWeight: 800, lineHeight: 1.1, letterSpacing: -1 }}>{title}</div>

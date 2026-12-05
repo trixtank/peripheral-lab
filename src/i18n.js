@@ -3,8 +3,9 @@
 
 const en = {
   app: {
-    name: "Peripheral Lab",
-    tagline: "Hardware test bench",
+    // Keep in step with SITE_NAME in src/lib/tests.js.
+    name: "Is Device Working?",
+    tagline: "Free hardware tests",
     sections: {
       media: "Audio & video",
       display: "Display",
@@ -28,7 +29,7 @@ const en = {
     home: "Go to the homepage",
   },
   home: {
-    title: "Test your hardware in the browser",
+    title: "Is your device working? Find out in seconds",
     intro:
       "Free, instant checks for your microphone, headphones, webcam, monitor, keyboard, mouse, controller and internet connection. Find dead pixels, double-clicking mice, chattering keys and stick drift. Nothing to install and no account needed.",
     open: "Open test",

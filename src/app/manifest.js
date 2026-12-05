@@ -1,8 +1,11 @@
+import { SITE_NAME } from "../lib/tests.js";
+
 /** Lets phones add the site to the home screen with a proper name and icon. */
 export default function manifest() {
   return {
-    name: "Peripheral Lab – Free Online Hardware Tests",
-    short_name: "Peripheral Lab",
+    name: `${SITE_NAME} – Free Online Hardware Tests`,
+    // Home screens cut labels after about 12 characters.
+    short_name: "Device Test",
     description: "Test your microphone, headphones, webcam, monitor, keyboard, mouse, controller and internet speed in your browser.",
     start_url: "/",
     display: "standalone",

@@ -21,6 +21,9 @@ import {
   Speaker,
 } from "lucide-react";
 
+/** The site's name, shown in the menu, page titles, link previews and feedback emails. */
+export const SITE_NAME = "Is Device Working?";
+
 /** Public origin used for canonical URLs and the sitemap. Set NEXT_PUBLIC_SITE_URL when deploying. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://127.0.0.1:5190").replace(/\/+$/, "");
 
