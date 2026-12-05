@@ -271,6 +271,9 @@ test.describe("speed test", () => {
   /** Answers Cloudflare's endpoints locally so the test sends no real traffic and runs at a known speed. */
   async function fakeCloudflare(page, { isUploadBlocked = false } = {}) {
     const calls = { downloads: 0, cloudflareUploads: 0, siteUploads: 0 };
+    await page.route("https://speed.cloudflare.com/cdn-cgi/trace", (route) =>
+      route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: "ip=203.0.113.42\ncolo=SJC\nloc=US\n" })
+    );
     await page.route("https://speed.cloudflare.com/__down**", (route) => {
       calls.downloads += 1;
       return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: Buffer.alloc(200_000) });
@@ -295,6 +298,24 @@ test.describe("speed test", () => {
     await expect(page.getByText(t("status.complete"))).toBeVisible({ timeout: 30_000 });
     expect(calls.cloudflareUploads).toBeGreaterThan(0);
     expect(calls.siteUploads).toBe(0);
+  });
+
+  test("the dial shows the result and the server, with the IP hidden until asked", async ({ page }) => {
+    test.setTimeout(45_000);
+    await fakeCloudflare(page);
+    await open(page, "/speed/");
+    await expect(page.getByRole("img", { name: t("speed.dialIdle") })).toBeVisible();
+    await page.getByRole("button", { name: t("speed.start") }).click();
+    await expect(page.getByText(t("speed.server", { name: "San Jose (SJC)" }))).toBeVisible();
+    await expect(page.getByText(t("speed.connectedVia", { version: "IPv4" }))).toBeVisible();
+    await expect(page.getByText("203.0.113.42")).toHaveCount(0);
+    await expect(page.getByText(t("status.complete"))).toBeVisible({ timeout: 30_000 });
+    // Afterwards the dial rests on the download result.
+    await expect(page.getByRole("img", { name: new RegExp(`^${t("speed.download")} speed: \\d+ Mbps$`) })).toBeVisible();
+    await page.getByRole("button", { name: t("speed.showIp") }).click();
+    await expect(page.getByText(t("speed.yourIp", { ip: "203.0.113.42" }))).toBeVisible();
+    await page.getByRole("button", { name: t("speed.hideIp") }).click();
+    await expect(page.getByText("203.0.113.42")).toHaveCount(0);
   });
 
   test("Cancel stops a running test right away", async ({ page }) => {

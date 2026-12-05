@@ -7,25 +7,37 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
-import { ArrowDown, ArrowUp, Gauge, Play, Timer, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Gauge, Network, Play, Server, Timer, X } from "lucide-react";
+import { Speedometer } from "../components/Speedometer.jsx";
 import { TestPage } from "../components/TestPage.jsx";
 import { testHeading } from "../i18n.js";
+import { TRACE_URL, parseTrace, serverName } from "../lib/speedServer.js";
 
 const TEST_MS = 15_000;
 const DOWNLOAD_MS = 9_000;
 const UPLOAD_BYTES = 2_000_000;
 const PROGRESS_THROTTLE_MS = 150;
 const PAUSE_MS = 350;
+// The first request also sets up the secure connection, which takes several round trips, so it is
+// only a warm-up; latency is the middle value of the requests after it.
+const LATENCY_SAMPLES = 5;
+const LATENCY_TIMEOUT_MS = 3500;
+const TRACE_TIMEOUT_MS = 4000;
 
 const DOWNLOAD_SOURCES = [
   { name: "Cloudflare", size: 5_000_000, url: () => `https://speed.cloudflare.com/__down?bytes=5000000&cachebust=${Date.now()}` },
   { name: "Wikimedia", size: null, url: () => `https://upload.wikimedia.org/wikipedia/commons/3/3f/Fronalpstock_big.jpg?cachebust=${Date.now()}` },
 ];
 
-const INITIAL = { phase: "idle", download: null, upload: null, latency: null, progress: 0, samples: 0 };
+const INITIAL = { phase: "idle", download: null, upload: null, latency: null, live: null, progress: 0, samples: 0 };
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const average = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+const toMbps = (bytes, seconds) => (bytes * 8) / Math.max(0.1, seconds) / 1_000_000;
 
 async function timedFetch(url, timeout, signal) {
   // An abort listener added after cancelling would never fire, so don't start a request at all.
@@ -85,6 +97,43 @@ async function fetchDownloadSource(signal) {
   throw new Error("Speed endpoint unavailable");
 }
 
+/**
+ * Round-trip time to the speed test server in ms, or null if it can't be reached.
+ * @param {AbortSignal} signal
+ * @returns {Promise<number | null>}
+ */
+async function measureLatency(signal) {
+  const ping = async () => {
+    const started = performance.now();
+    await timedFetch(`https://speed.cloudflare.com/__down?bytes=0&cachebust=${Date.now()}`, LATENCY_TIMEOUT_MS, signal);
+    return performance.now() - started;
+  };
+  try {
+    await ping();
+    const times = [];
+    for (let index = 0; index < LATENCY_SAMPLES; index += 1) times.push(await ping());
+    return Math.round(median(times));
+  } catch (error) {
+    if (signal.aborted) throw error;
+    return null;
+  }
+}
+
+/**
+ * Which Cloudflare data center is running the test, and over which IP version. Optional extra:
+ * any failure just leaves the server line out.
+ * @param {AbortSignal} signal
+ * @returns {Promise<{ code: string | null, ip: string | null, ipVersion: 4 | 6 | null } | null>}
+ */
+async function fetchServer(signal) {
+  try {
+    const response = await timedFetch(TRACE_URL, TRACE_TIMEOUT_MS, signal);
+    return response.ok ? parseTrace(await response.text()) : null;
+  } catch {
+    return null;
+  }
+}
+
 function ResultTile({ icon, label, value, unit }) {
   const hasValue = value !== null && value !== undefined;
   return (
@@ -105,8 +154,45 @@ function ResultTile({ icon, label, value, unit }) {
   );
 }
 
+/**
+ * The test server's city and the connection's IP version. The visitor's IP address stays hidden
+ * until they ask for it, so a screenshot or screen share doesn't give it away.
+ */
+function ServerDetails({ t, server, isIpShown, onToggleIp }) {
+  return (
+    <VStack gap={2}>
+      <HStack gap={2} vAlign="center">
+        <Icon icon={Server} size="sm" color="secondary" />
+        <Text color="secondary">{t("speed.server", { name: serverName(server.code) })}</Text>
+      </HStack>
+      {server.ipVersion && (
+        <HStack gap={2} vAlign="center">
+          <Icon icon={Network} size="sm" color="secondary" />
+          <Text color="secondary">{t("speed.connectedVia", { version: `IPv${server.ipVersion}` })}</Text>
+        </HStack>
+      )}
+      {server.ip && (
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Icon icon={isIpShown ? Eye : EyeOff} size="sm" color="secondary" />
+          <Text color="secondary">
+            {t("speed.yourIp", { ip: isIpShown ? server.ip : t("speed.ipHidden") })}
+          </Text>
+          <Button
+            variant="ghost"
+            size="sm"
+            label={isIpShown ? t("speed.hideIp") : t("speed.showIp")}
+            onClick={onToggleIp}
+          />
+        </HStack>
+      )}
+    </VStack>
+  );
+}
+
 export function SpeedTest({ t }) {
   const [state, setState] = useState(INITIAL);
+  const [server, setServer] = useState(null);
+  const [isIpShown, setIsIpShown] = useState(false);
   const controllerRef = useRef(null);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
@@ -116,29 +202,29 @@ export function SpeedTest({ t }) {
     const controller = new AbortController();
     controllerRef.current = controller;
     const { signal } = controller;
-    const startedAt = performance.now();
-    const elapsedPercent = () => ((performance.now() - startedAt) / TEST_MS) * 100;
-    const downloads = [];
-    const uploads = [];
     const update = (patch) => {
       if (!signal.aborted) setState((current) => ({ ...current, ...patch }));
     };
+    // Speeds are total data over total transfer time, which keeps the needle steady while it moves.
+    const downloaded = { bytes: 0, seconds: 0, samples: 0 };
+    const uploaded = { bytes: 0, seconds: 0, samples: 0 };
 
     setState({ ...INITIAL, phase: "preparing", progress: 2 });
+    setServer(null);
+    fetchServer(signal).then((found) => {
+      if (!signal.aborted) setServer(found);
+    });
     try {
-      let latency = null;
-      try {
-        const pingStart = performance.now();
-        await timedFetch(`https://speed.cloudflare.com/__down?bytes=128&cachebust=${Date.now()}`, 3500, signal);
-        latency = Math.round(performance.now() - pingStart);
-      } catch (error) {
-        if (signal.aborted) throw error;
-      }
-      update({ latency, phase: "downloading", progress: 6 });
+      const latency = await measureLatency(signal);
+      // Download and upload share a fixed time budget that starts once latency is known.
+      const startedAt = performance.now();
+      const elapsedPercent = () => 6 + ((performance.now() - startedAt) / TEST_MS) * 94;
+      update({ latency, phase: "downloading", progress: 6, live: 0 });
 
       while (performance.now() - startedAt < DOWNLOAD_MS) {
         const { response, source } = await fetchDownloadSource(signal);
         const sampleStart = performance.now();
+        const sampleSeconds = () => (performance.now() - sampleStart) / 1000;
         let loaded = 0;
         let lastPaint = 0;
         const reader = response.body?.getReader?.();
@@ -154,28 +240,37 @@ export function SpeedTest({ t }) {
             }
             if (performance.now() - lastPaint > PROGRESS_THROTTLE_MS) {
               lastPaint = performance.now();
-              update({ progress: Math.min(72, elapsedPercent()) });
+              update({
+                progress: Math.min(72, elapsedPercent()),
+                live: toMbps(downloaded.bytes + loaded, downloaded.seconds + sampleSeconds()),
+              });
             }
           }
         } else {
           loaded = (await response.arrayBuffer()).byteLength || source.size || 0;
         }
-        const seconds = Math.max(0.1, (performance.now() - sampleStart) / 1000);
-        downloads.push((loaded * 8) / seconds / 1_000_000);
-        update({ download: average(downloads).toFixed(1), samples: downloads.length });
+        downloaded.bytes += loaded;
+        downloaded.seconds += Math.max(0.1, sampleSeconds());
+        downloaded.samples += 1;
+        const download = toMbps(downloaded.bytes, downloaded.seconds);
+        update({ download: download.toFixed(1), live: download, samples: downloaded.samples });
       }
 
-      update({ phase: "uploading", progress: 74 });
+      update({ phase: "uploading", progress: 74, live: 0 });
       let uploadTarget = 0;
       while (performance.now() - startedAt < TEST_MS) {
         const payload = new Uint8Array(UPLOAD_BYTES);
         crypto.getRandomValues(payload.subarray(0, 65_536));
         const sample = await sendUploadSample(payload, signal, uploadTarget);
         uploadTarget = sample.index; // Stick with whichever target worked.
-        uploads.push((UPLOAD_BYTES * 8) / sample.seconds / 1_000_000);
+        uploaded.bytes += UPLOAD_BYTES;
+        uploaded.seconds += sample.seconds;
+        uploaded.samples += 1;
+        const upload = toMbps(uploaded.bytes, uploaded.seconds);
         update({
-          upload: average(uploads).toFixed(1),
-          samples: downloads.length + uploads.length,
+          upload: upload.toFixed(1),
+          live: upload,
+          samples: downloaded.samples + uploaded.samples,
           progress: Math.min(99, elapsedPercent()),
         });
         await pause(PAUSE_MS);
@@ -202,6 +297,12 @@ export function SpeedTest({ t }) {
   };
   const status = statusByPhase[phase] || { label: t("status.running"), tone: "working" };
   const progressLabel = phase === "done" ? t("speed.done", { samples: state.samples }) : t(`speed.${phase}`);
+  // While running, the dial follows the live speed; afterwards it rests on the download result.
+  const isUploading = phase === "uploading";
+  const dialValue = isRunning ? state.live : state.download === null ? null : Number(state.download);
+  const dialCaption = isUploading ? t("speed.upload") : t("speed.download");
+  const dialLabel =
+    dialValue === null ? t("speed.dialIdle") : t("speed.dialLabel", { caption: dialCaption, value: Math.round(dialValue) });
 
   return (
     <TestPage
@@ -215,6 +316,17 @@ export function SpeedTest({ t }) {
       {phase === "failed" && <Banner status="error" title={t("speed.failedTitle")} description={t("speed.failedBody")} collapsible={false} />}
       <Card padding={6}>
         <VStack gap={6}>
+          <VStack gap={4} hAlign="center">
+            <Speedometer value={dialValue} caption={dialCaption} label={dialLabel} />
+            {server?.code && (
+              <ServerDetails
+                t={t}
+                server={server}
+                isIpShown={isIpShown}
+                onToggleIp={() => setIsIpShown((shown) => !shown)}
+              />
+            )}
+          </VStack>
           <Grid columns={{ minWidth: 180, max: 3 }} gap={4}>
             <ResultTile icon={ArrowDown} label={t("speed.download")} value={state.download} unit="Mbps" />
             <ResultTile icon={ArrowUp} label={t("speed.upload")} value={state.upload} unit="Mbps" />

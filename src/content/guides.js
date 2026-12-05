@@ -537,10 +537,16 @@ export const GUIDES = {
       },
       {
         title: "How much do you need?",
+        text: "Comfortable speeds for each person or device doing it at the same time. Add them up for your household.",
         terms: [
-          { term: "HD streaming", body: "About 5–10 Mbps per stream." },
-          { term: "4K streaming", body: "About 25 Mbps per stream." },
-          { term: "Video calls", body: "About 3–5 Mbps upload and download." },
+          { term: "Browsing and email", body: "10 Mbps or more." },
+          { term: "HD streaming", body: "10–25 Mbps per stream." },
+          { term: "4K streaming", body: "25–50 Mbps per stream." },
+          { term: "Video calls", body: "10–20 Mbps download and 5–10 Mbps upload for HD group calls." },
+          { term: "Online gaming", body: "25 Mbps or more. Latency under 50 ms matters more than raw speed." },
+          { term: "Working from home", body: "100 Mbps download and 20 Mbps upload or more." },
+          { term: "A busy household", body: "200–500 Mbps for 3–5 people streaming, gaming and calling at once." },
+          { term: "Big downloads", body: "A 100 GB game takes about 2 hours at 100 Mbps and about 15 minutes at 1 Gbps." },
         ],
       },
       {

@@ -1112,3 +1112,61 @@
     height: 96px;
   }
 }
+
+/* Speed test dial. A fixed cartoon palette (navy face, yellow needle, orange hub) that reads the
+   same on light and dark themes, like an illustration rather than part of the interface. */
+.speedometer {
+  --speedometer-face: #33475b;
+  --speedometer-tick: #f1f3f5;
+  --speedometer-tick-minor: #8a9aa8;
+  --speedometer-mark: #c9d3dc;
+  --speedometer-needle: #f4c542;
+  --speedometer-hub: #f29a1f;
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+}
+
+.speedometer-face {
+  fill: var(--speedometer-face);
+}
+
+.speedometer-tick {
+  stroke: var(--speedometer-tick);
+  stroke-width: 8;
+}
+
+.speedometer-tick.is-minor {
+  stroke: var(--speedometer-tick-minor);
+}
+
+.speedometer-mark {
+  fill: var(--speedometer-mark);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.speedometer-unit {
+  fill: var(--speedometer-needle);
+  font-size: 20px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.speedometer-needle {
+  fill: var(--speedometer-needle);
+  transform-box: view-box;
+  transform-origin: 150px 150px;
+  transition: transform 0.5s ease-out;
+}
+
+.speedometer-hub {
+  fill: var(--speedometer-hub);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speedometer-needle {
+    transition: none;
+  }
+}

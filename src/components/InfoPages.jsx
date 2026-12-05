@@ -32,7 +32,7 @@ const PRIVACY_SECTIONS = [
   },
   {
     title: "Internet speed test",
-    text: "The speed test downloads and uploads test data to Cloudflare's speed test servers (speed.cloudflare.com). If those are blocked it may fall back to a Wikimedia image or this site. Like any website, those servers see your IP address. The test data is random and contains nothing about you.",
+    text: "The speed test downloads and uploads test data to Cloudflare's speed test servers (speed.cloudflare.com). If those are blocked it may fall back to a Wikimedia image or this site. Like any website, those servers see your IP address. The test data is random and contains nothing about you. The test also asks Cloudflare which of its data centers answered, to show you the server's city; your IP address comes back with that answer and stays hidden on the page unless you choose to show it. We don't store either.",
   },
   {
     title: "Hosting",
