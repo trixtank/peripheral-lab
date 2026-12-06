@@ -15,6 +15,7 @@
     "@astryxdesign/cli": "^0.7.17",
     "@astryxdesign/core": "^0.7.17",
     "@astryxdesign/theme-neutral": "^0.7.17",
+    "@astryxdesign/theme-stone": "^0.7.17",
     "@opennextjs/cloudflare": "1.20.19",
     "@stylexjs/stylex": "^0.19.2",
     "lucide-react": "1.85.0",
