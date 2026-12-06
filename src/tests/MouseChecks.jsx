@@ -307,15 +307,12 @@ export function DriftTest({ t }) {
       {phase === "unsupported" && <Verdict status="error" title={t("status.unavailable")} body={t("checks.notSupported")} />}
       <Card padding={6}>
         <VStack gap={5}>
-          <span ref={padRef} className={phase === "running" ? "test-pad is-active" : "test-pad"}>
-            <span className="test-pad-value">{t("drift.counts", { count: reading.movement })}</span>
-          </span>
-          {phase === "running" && <ProgressBar label={t("checks.measuring")} value={reading.progress} hasValueLabel />}
-          <HStack gap={4} hAlign="between" vAlign="center" wrap="wrap">
-            <MetadataList orientation="horizontal">
-              <MetadataListItem label={t("drift.movement")}>{t("drift.counts", { count: reading.movement })}</MetadataListItem>
-              <MetadataListItem label={t("drift.events")}>{reading.events}</MetadataListItem>
-            </MetadataList>
+          <HStack gap={4} hAlign="between" vAlign="center" wrap="nowrap">
+            {phase === "running" ? (
+              <Text weight="semibold" textWrap="pretty">{t("drift.handsOff")}</Text>
+            ) : (
+              <Text color="secondary">{t("drift.idleHint")}</Text>
+            )}
             <Button
               variant="primary"
               label={t("checks.start")}
@@ -324,6 +321,14 @@ export function DriftTest({ t }) {
               onClick={start}
             />
           </HStack>
+          <span ref={padRef} className={phase === "running" ? "test-pad is-active" : "test-pad"}>
+            <span className="test-pad-value">{t("drift.counts", { count: reading.movement })}</span>
+          </span>
+          {phase === "running" && <ProgressBar label={t("checks.measuring")} value={reading.progress} hasValueLabel />}
+          <MetadataList orientation="horizontal">
+            <MetadataListItem label={t("drift.movement")}>{t("drift.counts", { count: reading.movement })}</MetadataListItem>
+            <MetadataListItem label={t("drift.events")}>{reading.events}</MetadataListItem>
+          </MetadataList>
         </VStack>
       </Card>
     </TestPage>
@@ -444,29 +449,48 @@ const POLL_WINDOW_MS = 500;
 const POLL_IDLE_MS = 300;
 const POLL_MIN_SAMPLES = 10;
 const POLL_REFRESH_MS = 250;
+// The test starts with the first movement over the pad and stops by itself after this long.
+const POLL_SESSION_MS = 5_000;
+const POLL_INITIAL = { current: 0, peak: 0, progress: 0, isDone: false };
 
 export function PollingTest({ t }) {
-  const [reading, setReading] = useState({ current: 0, peak: 0 });
+  const [reading, setReading] = useState(POLL_INITIAL);
   const padRef = useRef(null);
   const stampsRef = useRef([]);
+  const sessionRef = useRef({ startedAt: null, isDone: false });
 
   useEffect(() => {
     const pad = padRef.current;
     if (!pad) return undefined;
+    const session = sessionRef.current;
     // pointerrawupdate fires for every report the mouse sends; pointermove is batched per frame.
     const hasRaw = "onpointerrawupdate" in window;
     const eventName = hasRaw ? "pointerrawupdate" : "pointermove";
     const onPointer = (event) => {
+      if (session.isDone) return;
+      if (session.startedAt === null) session.startedAt = performance.now();
       const batch = !hasRaw && event.getCoalescedEvents ? event.getCoalescedEvents() : [event];
       stampsRef.current.push(...batch.map((item) => item.timeStamp));
     };
     const timer = setInterval(() => {
+      if (session.startedAt === null || session.isDone) return;
       const now = performance.now();
+      const elapsed = now - session.startedAt;
       const stamps = stampsRef.current.filter((stamp) => now - stamp < POLL_WINDOW_MS);
       stampsRef.current = stamps;
       const isIdle = !stamps.length || now - stamps[stamps.length - 1] > POLL_IDLE_MS;
       const hz = stamps.length >= POLL_MIN_SAMPLES && !isIdle ? hzFromInterval(medianInterval(stamps)) : 0;
-      setReading((current) => ({ current: hz, peak: Math.max(current.peak, hz) }));
+      const isDone = elapsed >= POLL_SESSION_MS;
+      if (isDone) {
+        session.isDone = true;
+        stampsRef.current = [];
+      }
+      setReading((current) => ({
+        current: isDone ? 0 : hz,
+        peak: Math.max(current.peak, hz),
+        progress: Math.min(100, (elapsed / POLL_SESSION_MS) * 100),
+        isDone,
+      }));
     }, POLL_REFRESH_MS);
     pad.addEventListener(eventName, onPointer);
     return () => {
@@ -475,28 +499,41 @@ export function PollingTest({ t }) {
     };
   }, []);
 
+  const reset = () => {
+    Object.assign(sessionRef.current, { startedAt: null, isDone: false });
+    stampsRef.current = [];
+    setReading(POLL_INITIAL);
+  };
+
   const likely = nearestPollingRate(reading.peak);
+  const isRunning = reading.progress > 0 && !reading.isDone;
+  const secondsLeft = Math.ceil(((100 - reading.progress) / 100) * (POLL_SESSION_MS / 1000));
+  const status = isRunning
+    ? { label: t("checks.measuring"), tone: "working" }
+    : { label: t(reading.isDone ? "status.complete" : "status.ready"), tone: reading.isDone ? "ok" : "neutral" };
+  const headline = reading.isDone ? (reading.peak ? `${reading.peak} Hz` : "—") : reading.current ? `${reading.current} Hz` : "—";
+  const prompt = reading.isDone ? `${t("polling.done")} · ${t("polling.again")}` : t("polling.pad");
 
   return (
-    <TestPage
-      {...testPageProps("mouse-polling-rate-test", t)}
-      status={reading.current ? { label: t("checks.measuring"), tone: "working" } : { label: t(reading.peak ? "status.complete" : "status.ready"), tone: reading.peak ? "ok" : "neutral" }}
-    >
+    <TestPage {...testPageProps("mouse-polling-rate-test", t)} status={status}>
       <Card padding={6}>
         <VStack gap={5}>
-          <span ref={padRef} className={reading.current ? "test-pad is-active" : "test-pad"} role="application" aria-label={t("polling.pad")}>
+          <span ref={padRef} className={isRunning ? "test-pad is-active" : "test-pad"} role="application" aria-label={t("polling.pad")}>
             <VStack gap={1} hAlign="center">
-              <Text type="display-1" hasTabularNumbers>{reading.current ? `${reading.current} Hz` : "—"}</Text>
-              <Text color="secondary">{t("polling.pad")}</Text>
+              <Text type="display-1" hasTabularNumbers>{headline}</Text>
+              <Text color="secondary">{prompt}</Text>
             </VStack>
           </span>
+          {isRunning && (
+            <ProgressBar label={`${t("polling.timeLeft")}: ${secondsLeft} s`} value={reading.progress} hasValueLabel />
+          )}
           <HStack gap={4} hAlign="between" vAlign="start" wrap="wrap">
             <MetadataList orientation="horizontal">
               <MetadataListItem label={t("polling.current")}>{reading.current ? `${reading.current} Hz` : "—"}</MetadataListItem>
               <MetadataListItem label={t("polling.peak")}>{reading.peak ? `${reading.peak} Hz` : "—"}</MetadataListItem>
               <MetadataListItem label={t("polling.likely")}>{likely ? `${likely} Hz` : "—"}</MetadataListItem>
             </MetadataList>
-            <ResetButton t={t} onClick={() => setReading({ current: 0, peak: 0 })} />
+            <ResetButton t={t} onClick={reset} />
           </HStack>
           <Text type="supporting" color="secondary">{t("polling.limitNote")}</Text>
         </VStack>

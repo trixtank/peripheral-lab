@@ -11,7 +11,9 @@ import { Text } from "@astryxdesign/core/Text";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Gamepad2, Play } from "lucide-react";
+import { ControllerArt } from "../components/ControllerArt.jsx";
 import { TestPage, testPageProps } from "../components/TestPage.jsx";
+import { CONTROLLER_STYLES, buttonName, detectControllerStyle } from "../lib/gamepadLayout.js";
 import { gamepadSignature, stickDriftLevel, stickMagnitude, uniqueGamepads } from "../lib/detectors.js";
 import { testHeading } from "../i18n.js";
 
@@ -54,50 +56,12 @@ function cls(base, isActive) {
   return isActive ? `${base} is-active` : base;
 }
 
-function ControllerDiagram({ pad, label }) {
-  const left = { x: stickOffset(axis(pad, 0)), y: stickOffset(axis(pad, 1)) };
-  const right = { x: stickOffset(axis(pad, 2)), y: stickOffset(axis(pad, 3)) };
-  const face = [
-    { index: 3, x: 480, y: 166, label: "Y" },
-    { index: 1, x: 522, y: 208, label: "B" },
-    { index: 0, x: 480, y: 250, label: "A" },
-    { index: 2, x: 438, y: 208, label: "X" },
-  ];
-  const dpad = [
-    { index: 12, d: "M292 225 l16 16 l-14 14 l-16-16 Z" },
-    { index: 13, d: "M292 281 l16-16 l-14-14 l-16 16 Z" },
-    { index: 14, d: "M264 253 l16-16 l14 14 l-16 16 Z" },
-    { index: 15, d: "M320 253 l-16-16 l-14 14 l16 16 Z" },
-  ];
-
-  return (
-    <svg className="pad-art" viewBox="70 40 540 360" role="img" aria-label={label}>
-      <path
-        className="pad-body"
-        d="M164 120 C220 76 460 76 516 120 C559 154 610 292 574 360 C552 402 497 402 462 360 L420 311 C404 292 386 287 340 287 C294 287 276 292 260 311 L218 360 C183 402 128 402 106 360 C70 292 121 154 164 120 Z"
-      />
-      <path className={cls("pad-part", isPressed(pad, 6))} d="M224 66 h48 a13 13 0 0 1 13 13 v31 h-74 V79 a13 13 0 0 1 13-13 Z" />
-      <path className={cls("pad-part", isPressed(pad, 7))} d="M408 66 h48 a13 13 0 0 1 13 13 v31 h-74 V79 a13 13 0 0 1 13-13 Z" />
-      <rect className={cls("pad-part", isPressed(pad, 4))} x="204" y="113" width="92" height="22" rx="11" />
-      <rect className={cls("pad-part", isPressed(pad, 5))} x="384" y="113" width="92" height="22" rx="11" />
-      <circle className="pad-well" cx="218" cy="202" r="43" />
-      <circle className={cls("pad-part", isPressed(pad, 10))} cx={218 + left.x} cy={202 + left.y} r="24" />
-      <circle className="pad-well" cx="400" cy="280" r="43" />
-      <circle className={cls("pad-part", isPressed(pad, 11))} cx={400 + right.x} cy={280 + right.y} r="24" />
-      <circle className={cls("pad-part", isPressed(pad, 8))} cx="300" cy="205" r="11" />
-      <circle className={cls("pad-part", isPressed(pad, 9))} cx="380" cy="205" r="11" />
-      <circle className={cls("pad-part", isPressed(pad, 16))} cx="340" cy="240" r="13" />
-      {dpad.map((part) => (
-        <path key={part.index} className={cls("pad-part", isPressed(pad, part.index))} d={part.d} />
-      ))}
-      {face.map((button) => (
-        <g key={button.index}>
-          <circle className={cls("pad-part", isPressed(pad, button.index))} cx={button.x} cy={button.y} r="18" />
-          <text className="pad-label" x={button.x} y={button.y + 5}>{button.label}</text>
-        </g>
-      ))}
-    </svg>
-  );
+function ControllerDiagram({ pad, style, label }) {
+  const sticks = {
+    left: { x: axis(pad, 0), y: axis(pad, 1) },
+    right: { x: axis(pad, 2), y: axis(pad, 3) },
+  };
+  return <ControllerArt style={style} isPressed={(index) => isPressed(pad, index)} sticks={sticks} label={label} />;
 }
 
 function StickReadout({ label, x, y }) {
@@ -116,39 +80,51 @@ function StickReadout({ label, x, y }) {
 
 function ControllerCard({ pad, isRumbling, onRumbleOnce, onToggleRumble, t }) {
   const canVibrate = Boolean(pad.vibrationActuator || pad.hapticActuators?.length);
+  // Guessed from the controller's name; the person can switch it if the guess is wrong.
+  const [chosenStyle, setChosenStyle] = useState(null);
+  const style = chosenStyle ?? detectControllerStyle(pad.id);
   return (
     <Card padding={6}>
       <VStack gap={5}>
         <Heading level={2} maxLines={2}>{pad.id}</Heading>
-        <MetadataList orientation="horizontal">
-          <MetadataListItem label={t("gamepad.buttons")}>{pad.buttons.length}</MetadataListItem>
-          <MetadataListItem label={t("gamepad.axes")}>{pad.axes.length}</MetadataListItem>
-          <MetadataListItem label={t("gamepad.vibration")}>
-            {canVibrate ? t("gamepad.supported") : t("gamepad.notSupported")}
-          </MetadataListItem>
-        </MetadataList>
-        <Grid columns={{ minWidth: 260, max: 2 }} gap={6} align="center">
-          <ControllerDiagram pad={pad} label={t("gamepad.diagram")} />
-          <VStack gap={4}>
+        <HStack gap={4} hAlign="between" vAlign="center" wrap="wrap">
+          <MetadataList orientation="horizontal">
+            <MetadataListItem label={t("gamepad.buttons")}>{pad.buttons.length}</MetadataListItem>
+            <MetadataListItem label={t("gamepad.axes")}>{pad.axes.length}</MetadataListItem>
+            <MetadataListItem label={t("gamepad.vibration")}>
+              {canVibrate ? t("gamepad.supported") : t("gamepad.notSupported")}
+            </MetadataListItem>
+          </MetadataList>
+          <SegmentedControl label={t("gamepad.layout")} value={style} onChange={setChosenStyle}>
+            {CONTROLLER_STYLES.map((value) => (
+              <SegmentedControlItem key={value} value={value} label={t(`gamepad.${value}`)} />
+            ))}
+          </SegmentedControl>
+        </HStack>
+        <Card variant="muted" padding={4}>
+          <ControllerDiagram pad={pad} style={style} label={t("gamepad.diagram")} />
+        </Card>
+        <HStack gap={6} hAlign="between" vAlign="center" wrap="wrap">
+          <HStack gap={6} wrap="wrap">
             <StickReadout label={t("gamepad.leftStick")} x={axis(pad, 0)} y={axis(pad, 1)} />
             <StickReadout label={t("gamepad.rightStick")} x={axis(pad, 2)} y={axis(pad, 3)} />
-            <HStack gap={2} wrap="wrap">
-              <Button label={t("gamepad.rumbleOnce")} isDisabled={!canVibrate} onClick={onRumbleOnce} />
-              <Button
-                variant={isRumbling ? "destructive" : "secondary"}
-                label={isRumbling ? t("gamepad.rumbleOff") : t("gamepad.rumbleOn")}
-                isDisabled={!canVibrate}
-                onClick={onToggleRumble}
-              />
-            </HStack>
-          </VStack>
-        </Grid>
+          </HStack>
+          <HStack gap={2} wrap="wrap">
+            <Button label={t("gamepad.rumbleOnce")} isDisabled={!canVibrate} onClick={onRumbleOnce} />
+            <Button
+              variant={isRumbling ? "destructive" : "secondary"}
+              label={isRumbling ? t("gamepad.rumbleOff") : t("gamepad.rumbleOn")}
+              isDisabled={!canVibrate}
+              onClick={onToggleRumble}
+            />
+          </HStack>
+        </HStack>
         <VStack gap={2}>
           <Text type="label">{t("gamepad.rawButtons")}</Text>
           <span className="raw-buttons">
             {pad.buttons.map((button, index) => (
               <span key={index} className={cls("raw-button", button.pressed)}>
-                <b>{`B${index}`}</b>
+                <b>{buttonName(style, index, pad.mapping)}</b>
                 <small>{button.value.toFixed(2)}</small>
               </span>
             ))}

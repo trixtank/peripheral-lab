@@ -356,7 +356,7 @@ export const GUIDES = {
       {
         title: "How to use",
         steps: [
-          "Click each button at a normal pace for about 30 seconds.",
+          "Click each button at a normal pace for about 15 seconds.",
           "Watch the fault count for each button.",
           "Faults during single clicks point to a failing switch.",
         ],
@@ -494,7 +494,7 @@ export const GUIDES = {
       },
       {
         title: "Supported controllers",
-        text: "Xbox, PlayStation, Switch Pro and most generic USB controllers work. Button names follow the standard Xbox-style layout.",
+        text: "Xbox, PlayStation, Switch Pro and most generic USB controllers work. PlayStation controllers are drawn with their own buttons and symbols; every other controller is shown in the Xbox-style layout, and you can switch between the two.",
       },
     ],
   },

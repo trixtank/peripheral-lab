@@ -125,7 +125,7 @@ const en = {
       label: "Double-click",
       heading: "Mouse double-click test",
       does: "Finds mouse buttons that register one press as two clicks.",
-      instructions: "Click each button inside the test area at a normal pace for about 30 seconds. A press that arrives within the threshold of the previous one is flagged.",
+      instructions: "Click each button inside the test area at a normal pace for about 15 seconds. A press that arrives within the threshold of the previous one is flagged.",
     },
     "mouse-scroll-test": {
       label: "Scroll wheel",
@@ -149,7 +149,7 @@ const en = {
       label: "Polling rate",
       heading: "Mouse polling rate test",
       does: "Measures how many times per second your mouse reports its position.",
-      instructions: "Move the mouse quickly in circles inside the test area for a few seconds. The peak reading is closest to your mouse's real polling rate.",
+      instructions: "Move the mouse quickly in circles inside the test area. The test stops by itself after 5 seconds, and the peak reading is closest to your mouse's real polling rate.",
     },
     "stick-drift-test": {
       label: "Stick drift",
@@ -328,6 +328,9 @@ const en = {
     rumbleOff: "Stop vibration",
     rawButtons: "Button values",
     diagram: "Controller diagram",
+    layout: "Layout",
+    xbox: "Xbox style",
+    playstation: "PlayStation style",
   },
   keyboard: {
     focusPrompt: "Click here, then start typing",
@@ -418,6 +421,8 @@ const en = {
     failTitle: "Drift detected",
     failBody: "The sensor reported movement while the mouse was still. Clean the sensor window, try a plain mouse pad, and move away from glass or glossy surfaces.",
     cancelled: "The check stopped because the pointer was released. Start it again and keep your hands off the mouse.",
+    idleHint: "Press Start, then let go of the mouse.",
+    handsOff: "Take your hand off the mouse and leave it untouched on its usual surface until the timer ends.",
   },
   dpi: {
     distance: "Distance",
@@ -435,6 +440,9 @@ const en = {
     peak: "Peak",
     likely: "Likely setting",
     limitNote: "Browsers can cap very high rates; if the peak is far below your setting, try Chrome or Edge with no other tabs busy.",
+    timeLeft: "Time left",
+    done: "Test finished",
+    again: "Press Reset to test again",
   },
   chatter: {
     presses: "Presses",

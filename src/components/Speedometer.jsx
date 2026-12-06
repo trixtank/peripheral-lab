@@ -2,7 +2,7 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { SPEED_MARKS, dialPoint, speedToNeedleDegrees } from "../lib/speedometer.js";
 
-// Drawing coordinates inside the SVG's own 300 × 172 box; the SVG scales to the space it is given.
+// Drawing coordinates inside the SVG's own 300 × 166 box; the SVG scales to the space it is given.
 const CENTER = { x: 150, y: 150 };
 const FACE_RADIUS = 136;
 const TICK_OUTER = 120;
@@ -22,7 +22,16 @@ const TICKS = SPEED_MARKS.map((mark, index) => {
   };
 });
 
-const FACE_PATH = `M ${CENTER.x - FACE_RADIUS} ${CENTER.y} A ${FACE_RADIUS} ${FACE_RADIUS} 0 0 1 ${CENTER.x + FACE_RADIUS} ${CENTER.y} Z`;
+// The 0 and top marks lie flat along the dial's bottom edge, so the face runs a little below the
+// hub to keep their full thickness inside it.
+const FACE_BASE = 12;
+const FACE_PATH = [
+  `M ${CENTER.x - FACE_RADIUS} ${CENTER.y + FACE_BASE}`,
+  `L ${CENTER.x - FACE_RADIUS} ${CENTER.y}`,
+  `A ${FACE_RADIUS} ${FACE_RADIUS} 0 0 1 ${CENTER.x + FACE_RADIUS} ${CENTER.y}`,
+  `L ${CENTER.x + FACE_RADIUS} ${CENTER.y + FACE_BASE}`,
+  "Z",
+].join(" ");
 // Drawn pointing straight up from the hub, then turned to the speed.
 const NEEDLE_POINTS = [
   `${CENTER.x - NEEDLE_HALF_WIDTH},${CENTER.y}`,
@@ -41,7 +50,7 @@ export function Speedometer({ value, caption, label }) {
 
   return (
     <VStack gap={2} hAlign="center">
-      <svg className="speedometer" viewBox="0 0 300 172" role="img" aria-label={label}>
+      <svg className="speedometer" viewBox="0 0 300 166" role="img" aria-label={label}>
         <path className="speedometer-face" d={FACE_PATH} />
         {TICKS.map((tick) => (
           <line
@@ -65,7 +74,7 @@ export function Speedometer({ value, caption, label }) {
           style={{ transform: `rotate(${speedToNeedleDegrees(value).toFixed(1)}deg)` }}
         />
         <circle className="speedometer-hub" cx={CENTER.x} cy={CENTER.y} r="15" />
-        <circle className="speedometer-face" cx={CENTER.x} cy={CENTER.y} r="7" />
+        <circle className="speedometer-cap" cx={CENTER.x} cy={CENTER.y} r="7" />
       </svg>
       <HStack gap={1} vAlign="end">
         <Text type="display-2" hasTabularNumbers color={hasValue ? "primary" : "disabled"}>
